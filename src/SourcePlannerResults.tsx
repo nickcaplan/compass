@@ -1,4 +1,4 @@
-import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd, formatDate} from './data';
+import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd, formatDate, marketLabels, campaignWeeks, weeksLabel} from './data';
 import type {Brief} from './data';
 import inventory from './inventory.mock.json';
 import {selectSourceOptions} from './plannerSourceOptions';
@@ -32,9 +32,11 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
    <p className="sp-context-label">Your brief</p>
    <h3>{brief.name || 'Untitled campaign'}</h3>
    <dl>
+    <div className="sp-ctx-wide"><dt>Objective and KPI</dt><dd>{objectives.length===0?'-':<ul className="sp-ctx-pairs">{objectives.map(o=>{const kpis=o.kpis.filter(k=>brief.kpis.includes(k));return <li key={o.id}><b>{o.label}</b>{': '}{kpis.length?kpis.join(', '):'-'}</li>;})}</ul>}</dd></div>
+    <div><dt>Market</dt><dd>{marketLabels(brief.markets)||'Not specified'}</dd></div>
     <div><dt>Audience</dt><dd>{brief.audiences.join(' or ')}</dd></div>
     <div><dt>Budget</dt><dd>{brief.budget===null?'No budget':usd(brief.budget)}</dd></div>
-    <div><dt>Dates</dt><dd>{formatDate(brief.start)} to {formatDate(brief.end)}</dd></div>
+    <div className="sp-ctx-wide"><dt>Dates</dt><dd>{formatDate(brief.start)} to {formatDate(brief.end)}{campaignWeeks(brief.start,brief.end)>0?`, ${weeksLabel(campaignWeeks(brief.start,brief.end))}`:''}</dd></div>
    </dl>
    <p className="sp-context-note">Options suit any of the audiences you chose. Budget and dates are context only: no allocation, scaling or availability claim.</p>
   </section>
