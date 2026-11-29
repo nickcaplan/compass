@@ -674,3 +674,25 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 @container brief-layout (max-width:45em){
  .brief-goals [aria-labelledby="g-objective"],.brief-goals .kpi-content>.hint{min-height:0}
 }
+
+/* Budget and duration sliders */
+.labelrow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:7px}
+.labelrow label{margin-bottom:0}
+.labelrow .readout{font-family:Poppins,sans-serif;font-size:15px;font-weight:700;color:var(--accent-ink);white-space:nowrap}
+.slider{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:4px 0 0;padding:0;background:transparent;cursor:pointer;--p:0%}
+.slider:disabled{cursor:not-allowed;opacity:.45}
+.slider::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent-ink) var(--p),var(--line-mid) var(--p))}
+.slider::-moz-range-track{height:6px;border-radius:3px;background:var(--line-mid)}
+.slider::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent-ink)}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--accent-ink)}
+.slider::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 0 1px var(--accent-ink)}
+.slider:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px;border-radius:12px}
+.slider-ends{display:flex;justify-content:space-between;gap:12px;font-family:Roboto,system-ui,sans-serif;font-size:11px;color:var(--muted);letter-spacing:.04em;margin-top:2px}
+.sg-hint{display:none;margin:0 0 4px;align-self:start}
+.brief-timing .sg-hint{display:block}
+.brief-rule{grid-column:1/-1;height:1px;background:var(--line-mid);margin:4px 0}
+.means .means-main{font-family:Poppins,sans-serif;font-size:17px;font-weight:500;color:var(--text);margin:0 0 4px}
+.means .means-main strong{color:var(--accent-ink);font-weight:700}
+.means .dur{margin-top:0;font-size:12px;color:var(--text2);letter-spacing:.02em}
+.brief-timing .sg{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0;min-width:0}
+@container brief-layout (max-width:45em){.brief-timing .sg-hint{display:none}.brief-timing .sg{grid-row:auto;display:block}}
