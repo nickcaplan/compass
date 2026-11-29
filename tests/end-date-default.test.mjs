@@ -32,9 +32,15 @@ test('end date defaults to a month after the start date until the user sets thei
       assert.equal(await end(), '2027-02-28', `${width}: month end is clamped`);
       await set('Start date', '2027-12-20');
       assert.equal(await end(), '2028-01-20', `${width}: crosses the year`);
+      await set('Start date', '');
+      assert.equal(await end(), '', `${width}: clearing the start clears the default end`);
+      await set('Start date', '2027-05-10');
+      assert.equal(await end(), '2027-06-10', `${width}: a re-picked start gets the default end again`);
       await set('End date', '2028-03-01');
       await set('Start date', '2027-12-22');
       assert.equal(await end(), '2028-03-01', `${width}: a typed end date is never overwritten`);
+      await set('Start date', '');
+      assert.equal(await end(), '2028-03-01', `${width}: clearing the start keeps a typed end date`);
       await c.close();
     }
   } finally {await browser?.close(); server.kill();}
