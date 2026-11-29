@@ -218,6 +218,7 @@ h1 em{font-style:normal;color:inherit}
 label{color:var(--muted)}
 .ctl{background:var(--inset);border:1px solid var(--line-soft);color:var(--text)}
 .ctl:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.datewrap .ctl:focus-visible:not([aria-invalid="true"]){outline:none;border-color:var(--accent-ink)}
 select.ctl option{background:var(--card);color:var(--text)}
 input.ctl{color:var(--text)}
 .pill{border:1.5px solid var(--accent-ink);color:var(--accent-ink)}
