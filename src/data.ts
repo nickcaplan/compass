@@ -180,16 +180,43 @@ export function startNotFuture(start: string): boolean {
   return d.getTime() <= today.getTime();
 }
 
-// The same day next month, or the last day of that month when it has no such day (31 Jan gives 28 Feb).
-export function oneMonthAfter(start: string): string {
+// The same day two months on, or the last day of that month when it has no such day (31 Dec gives 28 Feb).
+export function twoMonthsAfter(start: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start);
   if (!m) return '';
   const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
   const probe = new Date(Date.UTC(y, mo - 1, d));
   if (Number.isNaN(probe.getTime()) || probe.getUTCMonth() !== mo - 1) return '';
-  const lastDay = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
-  const out = new Date(Date.UTC(y, mo, Math.min(d, lastDay)));
+  const lastDay = new Date(Date.UTC(y, mo + 2, 0)).getUTCDate();
+  const out = new Date(Date.UTC(y, mo + 1, Math.min(d, lastDay)));
   return `${out.getUTCFullYear()}-${String(out.getUTCMonth() + 1).padStart(2, '0')}-${String(out.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** Slider ranges. Placeholders from the design, not app limits: typed values outside them are kept. */
+export const BUDGET_SLIDER = { min: 10000, max: 500000, step: 5000 };
+export const WEEKS_SLIDER = { min: 1, max: 26, step: 1 };
+
+/** The date `weeks` whole weeks after `start` (YYYY-MM-DD), or '' when start is not a date. */
+export function weeksAfter(start: string, weeks: number): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start);
+  if (!m) return '';
+  const out = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + weeks * 7));
+  if (Number.isNaN(out.getTime())) return '';
+  return `${out.getUTCFullYear()}-${String(out.getUTCMonth() + 1).padStart(2, '0')}-${String(out.getUTCDate()).padStart(2, '0')}`;
+}
+
+/** The budget over the whole weeks, rounded to the nearest $100 (or $1 under $1,000): "$25,000". Empty when either input is missing. */
+export function perWeekAmount(budget: number | null, weeks: number): string {
+  if (budget === null || !(budget > 0) || !(weeks > 0)) return '';
+  const raw = budget / weeks;
+  const step = raw >= 1000 ? 100 : 1;
+  return usd(Math.max(step, Math.round(raw / step) * step));
+}
+
+/** "About $25,000 a week". */
+export function perWeekLabel(budget: number | null, weeks: number): string {
+  const amount = perWeekAmount(budget, weeks);
+  return amount ? `About ${amount} a week` : '';
 }
 
 export function weeksLabel(weeks: number): string {

@@ -35,7 +35,7 @@ test('planning cards stay readable and inputs remain usable', { timeout: 60000 }
         assert.deepEqual(await page.$$eval('.brief-details .planning-step label',es=>es.map(e=>e.textContent)),['Campaign name','Market']);
         assert.deepEqual(await page.$$eval('.brief-goals .planning-step label',es=>es.map(e=>e.textContent)),['Objective','KPI']);
         assert.deepEqual(await page.$$eval('.brief-audience .planning-step label',es=>es.map(e=>e.textContent)),['Audience']);
-        assert.deepEqual(await page.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Campaign dates']);
+        assert.deepEqual(await page.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Duration','Campaign dates','What this means']);
         const columns = await page.evaluate(() => {
           const left = document.querySelector('.brief-details').getBoundingClientRect();
           const right = document.querySelector('.brief-goals').getBoundingClientRect();
@@ -44,7 +44,7 @@ test('planning cards stay readable and inputs remain usable', { timeout: 60000 }
         assert.ok(columns.rightLeft > columns.leftRight);
         assert.equal(columns.leftTop, columns.rightTop);
       } else {
-        assert.deepEqual(await page.$$eval('.planning-step label',es=>es.map(e=>e.textContent)),['Campaign name','Market','Objective','KPI','Audience','Budget','Campaign dates']);
+        assert.deepEqual(await page.$$eval('.planning-step label',es=>es.map(e=>e.textContent)),['Campaign name','Market','Objective','KPI','Audience','Budget','Duration','Campaign dates','What this means']);
       }
       assert.equal(await page.$$eval('.planning-step',es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth})),true);
       await page.locator('#f-name').fill('Readable planning cards');

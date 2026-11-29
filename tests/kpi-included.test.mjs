@@ -23,16 +23,16 @@ test('KPI chips use the workbook names, start unselected and can be clicked',{ti
  assert.deepEqual(await chips(),['Reach','Impressions','Clicks','Listens']);
  assert.deepEqual(await pressed(),['false','false','false','false'],'KPIs start unselected');
  assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Pick at least one');
- assert.match(await p.$eval('.brief-progress',e=>e.textContent),/1 OF 6 ANSWERED/);
+ assert.match(await p.$eval('.brief-progress',e=>e.textContent),/2 OF 6 ANSWERED/);
  assert.equal(await p.$eval('.gen',e=>e.disabled),true,'no KPI chosen: Generate stays disabled');
  // Click Clicks on, then off again.
  await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
  assert.deepEqual(await pressed(),['false','false','true','false']);
  assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Click to add or remove');
- assert.match(await p.$eval('.brief-progress',e=>e.textContent),/2 OF 6 ANSWERED/);
+ assert.match(await p.$eval('.brief-progress',e=>e.textContent),/3 OF 6 ANSWERED/);
  await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
  assert.deepEqual(await pressed(),['false','false','false','false']);
- assert.match(await p.$eval('.brief-progress',e=>e.textContent),/1 OF 6 ANSWERED/);
+ assert.match(await p.$eval('.brief-progress',e=>e.textContent),/2 OF 6 ANSWERED/);
  // A second objective adds its own unselected KPIs; shared names (Clicks, Impressions) appear once.
  await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(1)').click();
  await p.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
