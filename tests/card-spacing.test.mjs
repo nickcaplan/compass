@@ -16,6 +16,7 @@ test('each tactic keeps a clear gap above the recommended card and under it befo
   await seedPlannerFixture(p);await p.setViewport({width,height:900});await p.goto(url+'#/planner');await p.waitForSelector('#f-name');
   await p.locator('#f-name').fill('Spacing campaign');
   for(const text of ['UK','Consideration','Laboratory Manager'])await p.evaluate(t=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===t).click(),text);
+  await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(1)').click();
   await p.locator('#f-budget').fill('60000');
   await p.evaluate(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [el,val] of [...document.querySelectorAll('input[type=date]')].map((e,i)=>[e,i?'2027-03-31':'2027-01-01'])){set.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
   await p.locator('button.gen').click();await p.waitForSelector('.sp-tactic .sp-option');
