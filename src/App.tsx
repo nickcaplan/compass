@@ -211,7 +211,7 @@ import {
   campaignEnded,
   weeksLabel,
   weeksAfter,
-  perWeekLabel,
+  perWeekAmount,
   BUDGET_SLIDER,
   WEEKS_SLIDER,
   oneMonthAfter,
@@ -359,6 +359,10 @@ function isBrief(value: unknown): value is Brief {
 // future seeds on top.
 const SEED_KEY = 'compass-seeded-plans';
 const SEED_VERSION = 2;
+
+function usdShort(n: number): string {
+  return n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`;
+}
 
 function sliderFill(value: number, r: { min: number; max: number }): CSSProperties {
   return { ['--p' as string]: `${((value - r.min) / (r.max - r.min)) * 100}%` } as CSSProperties;
@@ -1246,6 +1250,12 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }
 
+  // Opening the start picker with an empty start fills tomorrow (the earliest allowed start); the end follows the one-month default.
+  function defaultStartIfEmpty() {
+    if (brief.start) return;
+    patch(brief.end === '' ? { start: tomorrowISO, end: oneMonthAfter(tomorrowISO) } : { start: tomorrowISO });
+  }
+
   function openDatePicker(ref: React.RefObject<HTMLInputElement | null>) {
     clearCue();
     const el = ref.current;
@@ -1952,7 +1962,7 @@ export default function App() {
 
   );
   const budgetField = (
-          <div className="field planning-step">
+          <div className="field planning-step sg">
             <div className="labelrow">
               <label htmlFor="f-budget" id="l-budget">Budget</label>
               <span className="readout" aria-hidden="true">{brief.budget !== null && brief.budget > 0 ? usd(brief.budget) : 'Not set'}</span>
@@ -1979,16 +1989,18 @@ export default function App() {
               style={sliderFill(Math.min(BUDGET_SLIDER.max, Math.max(BUDGET_SLIDER.min, brief.budget ?? BUDGET_SLIDER.min)), BUDGET_SLIDER)}
               onChange={(e) => onBudget(e.target.value)}
             />
+            <div className="slider-ends" aria-hidden="true"><span>{usdShort(BUDGET_SLIDER.min)}</span><span>{usdShort(BUDGET_SLIDER.max)}</span></div>
           </div>
 
 
   );
-  const datesField = (
-          <div className="field planning-step">
+  const durationField = (
+          <div className="field planning-step sg">
             <div className="labelrow">
-              <label id="l-duration">Campaign dates</label>
-              <span className="readout" aria-hidden="true">{weeks > 0 ? weeksLabel(weeks) : 'Pick a start date'}</span>
+              <label id="l-duration">Duration</label>
+              <span className="readout" aria-hidden="true">{weeks > 0 ? weeksLabel(weeks) : 'Not set'}</span>
             </div>
+            <div className="sg-hint hint">{weeksAfter(brief.start, 1) ? 'The slider moves the end date.' : 'Pick a start date to use the slider.'}</div>
             <input
               id="s-duration"
               className="slider"
@@ -2003,6 +2015,15 @@ export default function App() {
               style={sliderFill(Math.min(WEEKS_SLIDER.max, Math.max(WEEKS_SLIDER.min, weeks > 0 ? weeks : 4)), WEEKS_SLIDER)}
               onChange={(e) => patch({ end: weeksAfter(brief.start, Number(e.target.value)) })}
             />
+            <div className="slider-ends" aria-hidden="true"><span>{weeksLabel(WEEKS_SLIDER.min)}</span><span>{weeksLabel(WEEKS_SLIDER.max)}</span></div>
+          </div>
+  );
+  const dividerField = <div className="brief-rule" aria-hidden="true" />;
+  const datesField = (
+          <div className="field planning-step">
+            <div className="labelrow">
+              <label id="l-dates">Campaign dates</label>
+            </div>
             <div className="daterow">
               <div className="datewrap">
                 <input
@@ -2013,7 +2034,7 @@ export default function App() {
                   className={`ctl${!brief.start ? " date-empty" : ""}`}
                   type="date"
                   onFocus={clearCue}
-                  onPointerDown={clearCue}
+                  onPointerDown={() => { clearCue(); defaultStartIfEmpty(); }}
                   value={brief.start}
                   min={tomorrowISO}
                   onChange={(e) => {
@@ -2030,7 +2051,7 @@ export default function App() {
                   type="button"
                   className="calbtn"
                   aria-label="Choose start date"
-                  onClick={() => openDatePicker(startRef)}
+                  onClick={() => { defaultStartIfEmpty(); openDatePicker(startRef); }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <rect x="3" y="4.5" width="18" height="16" rx="2.5" />
@@ -2076,8 +2097,20 @@ export default function App() {
                 {formatDate(brief.start)} to {formatDate(brief.end)} · {weeksLabel(weeks)}
               </div>
             )}
-            {weeks > 0 && perWeekLabel(brief.budget, weeks) && (
-              <div className="dur perweek">{perWeekLabel(brief.budget, weeks)}</div>
+          </div>
+  );
+  const meansField = (
+          <div className="field planning-step means" aria-live="polite">
+            <div className="labelrow">
+              <label id="l-means">What this means</label>
+            </div>
+            {weeks > 0 && perWeekAmount(brief.budget, weeks) && brief.budget !== null ? (
+              <>
+                <div className="means-main">About <strong>{perWeekAmount(brief.budget, weeks)}</strong> a week</div>
+                <div className="dur">{usd(brief.budget)} over {weeksLabel(weeks)}, ending {formatDate(brief.end)}.</div>
+              </>
+            ) : (
+              <div className="dur">Set a budget and dates to see the weekly cost.</div>
             )}
           </div>
 
@@ -2228,9 +2261,9 @@ export default function App() {
               <div className="brief-details">{nameField}{marketField}</div>
               <div className="brief-goals">{objectiveField}{kpiField}</div>
               <div className="brief-audience">{audienceField}</div>
-              <div className="brief-timing">{budgetField}{datesField}</div>
+              <div className="brief-timing">{budgetField}{durationField}{dividerField}{datesField}{meansField}</div>
             </BriefColumns>
-          ) : <>{nameField}{marketField}{objectiveField}{kpiField}{audienceField}{budgetField}{datesField}</>}
+          ) : <>{nameField}{marketField}{objectiveField}{kpiField}{audienceField}{budgetField}{durationField}{dividerField}{datesField}{meansField}</>}
 
           <span className="sr-only brief-status" role="status" aria-live="polite" aria-atomic="true">
             {briefProgressCount === null ? '' : `${briefProgressCount} OF 6 ANSWERED`}
