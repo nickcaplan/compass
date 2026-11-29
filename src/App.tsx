@@ -1134,8 +1134,8 @@ export default function App() {
   useEffect(() => {
     if (editingSaved && savedPlans.some(p => p.id === savedEntry.id && campaignEnded(p.brief.end))) cancelEditSaved();
   });
-  // Choosing an objective selects all of its KPIs; chips can then be clicked
-  // off or on. Keep an editable brief's KPIs within its objectives' lists:
+  // Choosing an objective offers its KPIs, all unselected; the user picks at
+  // least one. Keep an editable brief's KPIs within its objectives' lists:
   // older saved plans stored retired KPI names, so those fall back to the
   // objectives' full lists. Read-only saved-plan views keep their stored KPIs.
   useEffect(() => {
@@ -1258,11 +1258,10 @@ export default function App() {
       const objectives = b.objectives.includes(id)
         ? b.objectives.filter((o) => o !== id)
         : [...b.objectives, id];
-      // Adding an objective selects its KPIs; removing one drops the KPIs
-      // no remaining objective offers. KPIs the user clicked off stay off.
+      // KPIs start unselected: the user picks them. Removing an objective
+      // drops the selected KPIs no remaining objective offers.
       const offered = kpisForObjectives(objectives);
-      const added = b.objectives.includes(id) ? [] : OBJECTIVES.find((o) => o.id === id)!.kpis;
-      const kpis = offered.filter((k) => added.includes(k) || b.kpis.includes(k));
+      const kpis = offered.filter((k) => b.kpis.includes(k));
       return { ...b, objectives, kpis };
     });
   }
@@ -1896,7 +1895,7 @@ export default function App() {
             <div className="kpi-label-row">
               <label id="g-kpi">KPI</label>
               {kpiOptions.length > 0 && (
-                <span className="kpi-note">Click to narrow the options</span>
+                <span className="kpi-note">{brief.kpis.length ? 'Click to add or remove' : 'Pick at least one'}</span>
               )}
             </div>
             {kpiOptions.length === 0 ? (

@@ -9,6 +9,7 @@ async function fill(page, objective='Consideration', markets=['UK']) {
  await page.waitForSelector('#f-name');
  await page.locator('#f-name').fill('Laboratory manager campaign');
  for(const text of [...markets,objective,'Laboratory Manager']) await page.evaluate(text=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===text).click(),text);
+ await page.locator('[aria-labelledby=g-kpi] .pill').click();
  await page.locator('#f-budget').fill('60000');
  await page.evaluate(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [el,val] of [...document.querySelectorAll('input[type=date]')].map((e,i)=>[e,i?'2027-03-31':'2027-01-01'])){set.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
  await page.locator('button.gen').click();

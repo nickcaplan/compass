@@ -6,9 +6,9 @@ import {stripVTControlCharacters} from 'node:util';
 import puppeteer from 'puppeteer-core';
 
 // Ben's 27 Nov brief: "Restore clickable KPI and audience controls"; Nick, 28 Nov:
-// go with Ben's direction. Choosing an objective selects its KPIs (Ben's workbook
-// names); each KPI chip can then be clicked off or on to narrow the options.
-test('KPI chips use the workbook names, start selected and can be clicked',{timeout:100000},async()=>{
+// go with Ben's direction. Choosing an objective offers its KPIs (Ben's workbook
+// names), unselected; Nick, 29 Nov: deselected by default, user picks at least one.
+test('KPI chips use the workbook names, start unselected and can be clicked',{timeout:100000},async()=>{
  const server=process.env.HOSTED_URL?null:spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','0'],{stdio:['ignore','pipe','pipe']});let browser;
  try{
  const url=process.env.HOSTED_URL||await new Promise((resolve,reject)=>{let out='';const t=setTimeout(()=>reject(Error('server timeout')),10000);server.stdout.on('data',d=>{out+=stripVTControlCharacters(d.toString());const m=out.match(/http:\/\/127\.0\.0\.1:\d+\//);if(m){clearTimeout(t);resolve(m[0])}})});
@@ -21,27 +21,29 @@ test('KPI chips use the workbook names, start selected and can be clicked',{time
  await p.locator('[aria-labelledby=g-objective] button:nth-child(1)').click();
  await p.waitForSelector('[aria-labelledby=g-kpi] .pill');
  assert.deepEqual(await chips(),['Reach','Impressions','Clicks','Listens']);
- assert.deepEqual(await pressed(),['true','true','true','true']);
- assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Click to narrow the options');
+ assert.deepEqual(await pressed(),['false','false','false','false'],'KPIs start unselected');
+ assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Pick at least one');
+ assert.match(await p.$eval('.brief-progress',e=>e.textContent),/1 OF 6 ANSWERED/);
+ assert.equal(await p.$eval('.gen',e=>e.disabled),true,'no KPI chosen: Generate stays disabled');
+ // Click Clicks on, then off again.
+ await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
+ assert.deepEqual(await pressed(),['false','false','true','false']);
+ assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Click to add or remove');
  assert.match(await p.$eval('.brief-progress',e=>e.textContent),/2 OF 6 ANSWERED/);
- // Click Clicks off, then on again.
  await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
- assert.deepEqual(await pressed(),['true','true','false','true']);
- await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
- assert.deepEqual(await pressed(),['true','true','true','true']);
- // A second objective adds its own KPIs; shared names (Clicks, Impressions) appear once.
+ assert.deepEqual(await pressed(),['false','false','false','false']);
+ assert.match(await p.$eval('.brief-progress',e=>e.textContent),/1 OF 6 ANSWERED/);
+ // A second objective adds its own unselected KPIs; shared names (Clicks, Impressions) appear once.
  await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(1)').click();
  await p.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
  await p.waitForFunction(()=>document.querySelectorAll('[aria-labelledby=g-kpi] .pill').length===5);
  assert.deepEqual(await chips(),['Reach','Impressions','Clicks','Listens','CPL']);
- assert.deepEqual(await pressed(),['false','true','true','true','true'],'a KPI clicked off stays off when another objective is added');
- // Removing an objective withdraws the KPIs only it offers.
+ assert.deepEqual(await pressed(),['true','false','false','false','false'],'a picked KPI stays picked; the new objective adds none');
+ // Removing an objective withdraws the KPIs only it offers, picked or not.
  await p.locator('[aria-labelledby=g-objective] button:nth-child(1)').click();
  await p.waitForFunction(()=>document.querySelectorAll('[aria-labelledby=g-kpi] .pill').length===1);
  assert.deepEqual(await chips(),['CPL']);
- // With every KPI off the brief is incomplete.
- await p.locator('[aria-labelledby=g-kpi] .pill').click();
- assert.match(await p.$eval('.brief-progress',e=>e.textContent),/1 OF 6 ANSWERED/);
+ assert.deepEqual(await pressed(),['false']);
  await p.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
  await p.waitForSelector('.kpi-content .hint');
  await c.close();
@@ -53,6 +55,7 @@ test('KPI chips use the workbook names, start selected and can be clicked',{time
  await p2.locator('[aria-labelledby=g-market] button').click();
  await p2.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
  await p2.waitForSelector('[aria-labelledby=g-kpi] .pill');
+ await p2.locator('[aria-labelledby=g-kpi] .pill').click();
  await p2.locator('[aria-labelledby=g-audience] button').click();
  await p2.locator('#f-budget').fill('50000');
  const iso=days=>{const d=new Date();d.setDate(d.getDate()+days);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
