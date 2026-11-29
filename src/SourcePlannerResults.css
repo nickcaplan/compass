@@ -3,7 +3,9 @@
 .sp-market h3 { font-size:20px; margin:0 0 8px; }
 .sp-review p { margin:6px 0; }
 .sp-context-label { margin:0 0 4px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
-.sp-context h3 { font-size:22px; line-height:1.25; margin:0 0 14px; overflow-wrap:anywhere; }
+.sp-context { min-width:0; }
+.sp-context h3 { font-size:22px; line-height:1.25; margin:0 0 14px; min-width:0; }
+.sp-results .sp-context :is(h3,dd) { overflow-wrap:anywhere; word-break:break-word; }
 .sp-context dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px 24px; margin:0 0 14px; }
 .sp-context dt { font-size:12px; color:var(--muted); }
 .sp-context dd { margin:2px 0 0; font-size:15px; color:var(--text); }
