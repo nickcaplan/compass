@@ -31,18 +31,22 @@ test('objectives use three neutral shades and their KPIs inherit them',{timeout:
   const awarenessFill=theme==='dark'?'rgb(0, 0, 0)':'rgb(23, 23, 28)';
   assert.equal(await p.$eval('[aria-labelledby=g-objective] .pill.obj-awareness:not(.off)',b=>getComputedStyle(b).backgroundColor),awarenessFill);
   await p.waitForSelector('[aria-labelledby=g-kpi] .pill');
-  // KPIs come included with the objective: all five appear at once, already
-  // shaded. They are read-only chips - no buttons, no pressed or off state.
+  // KPIs are offered with the objective but start unselected; picking one
+  // fills it with the objective's shade.
   assert.equal(await p.$$eval('[aria-labelledby=g-kpi] .pill',bs=>bs.length),4);
+  assert.equal(await p.$$eval('[aria-labelledby=g-kpi] [aria-pressed=true]',bs=>bs.length),0,'no KPI starts pressed');
+  for(let i=1;i<=4;i++)await p.locator(`[aria-labelledby=g-kpi] .pill:nth-child(${i})`).click();
   assert.ok(await p.$$eval('[aria-labelledby=g-kpi] .pill',bs=>bs.every(b=>b.classList.contains('obj-awareness'))),'all Awareness KPIs inherit its shade');
   assert.ok(await p.$$eval('[aria-labelledby=g-kpi] .pill',bs=>bs.every(b=>getComputedStyle(b).backgroundColor===getComputedStyle(bs[0]).backgroundColor)),'included KPIs share one filled shade');
   assert.equal(await p.$eval('[aria-labelledby=g-kpi] .pill.obj-awareness',b=>getComputedStyle(b).backgroundColor),awarenessFill,'included Awareness KPIs are not shaded');
   assert.equal(await p.$$eval('[aria-labelledby=g-kpi] button',bs=>bs.length),4,'KPIs are clickable buttons');
-  assert.equal(await p.$$eval('[aria-labelledby=g-kpi] [aria-pressed=true]',bs=>bs.length),4,'every KPI starts pressed (selected)');
+  assert.equal(await p.$$eval('[aria-labelledby=g-kpi] [aria-pressed=true]',bs=>bs.length),4,'picked KPIs are pressed');
   assert.equal(await p.$$eval('[aria-labelledby=g-kpi] .pill.off',bs=>bs.length),0,'no unselected KPI state remains');
   // With Performance also selected, its KPIs keep their own light-grey shade
   // beside the awareness ones - the relationship stays unambiguous.
   await click(p,'Performance');
+  await p.waitForSelector('[aria-labelledby=g-kpi] .pill.obj-performance');
+  await p.locator('[aria-labelledby=g-kpi] .pill.obj-performance').click();
   const perfFill=theme==='dark'?'rgb(201, 199, 209)':'rgb(230, 229, 222)';
   const groups=await p.$$eval('[aria-labelledby=g-kpi] .pill',bs=>bs.map(b=>[...b.classList].find(c=>c.startsWith('obj-'))));
   assert.ok(groups.includes('obj-awareness')&&groups.includes('obj-performance'),`expected both shade groups, got ${groups}`);
