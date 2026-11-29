@@ -1976,7 +1976,9 @@ export default function App() {
                     const start = e.target.value;
                     const end = oneMonthAfter(start);
                     // Only an empty end date, or one still sitting on the one-month default, follows the start date.
-                    if (end && (brief.end === '' || brief.end === oneMonthAfter(brief.start))) patch({ start, end });
+                    const onDefault = brief.end === '' || brief.end === oneMonthAfter(brief.start);
+                    if (end && onDefault) patch({ start, end });
+                    else if (start === '' && onDefault) patch({ start, end: '' }); // clearing the start clears the default end with it
                     else patch({ start });
                   }}
                 />
