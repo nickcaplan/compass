@@ -4,8 +4,8 @@ import {spawn} from 'node:child_process';
 import {stripVTControlCharacters} from 'node:util';
 import puppeteer from 'puppeteer-core';
 import {seedPlannerFixture} from './planner-auth-fixture.mjs';
-// Nick, 29 Nov: setting the campaign start date should default the end date to a month later.
-test('end date defaults to a month after the start date until the user sets their own', {timeout: 120000}, async () => {
+// Nick, 29 Nov: setting the campaign start date should default the end date to two months later (a fresh brief starts prefilled).
+test('end date defaults to two months after the start date until the user sets their own', {timeout: 120000}, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], {stdio: ['ignore', 'pipe', 'pipe']});
   let browser;
   try {
@@ -25,17 +25,19 @@ test('end date defaults to a month after the start date until the user sets thei
         el.dispatchEvent(new Event('change', {bubbles: true}));
       }, label, value);
       const end = () => p.$eval('[aria-label="End date"]', e => e.value);
-      assert.equal(await end(), '', `${width}: end starts empty`);
+      assert.notEqual(await end(), '', `${width}: a fresh brief starts with an end date`);
+      await set('Start date', '');
+      assert.equal(await end(), '', `${width}: clearing the default start clears the default end`);
       await set('Start date', '2027-03-15');
-      assert.equal(await end(), '2027-04-15', `${width}: a month after 15 Mar`);
-      await set('Start date', '2027-01-31');
-      assert.equal(await end(), '2027-02-28', `${width}: month end is clamped`);
+      assert.equal(await end(), '2027-05-15', `${width}: two months after 15 Mar`);
+      await set('Start date', '2026-12-31');
+      assert.equal(await end(), '2027-02-28', `${width}: month end is clamped (31 Dec)`);
       await set('Start date', '2027-12-20');
-      assert.equal(await end(), '2028-01-20', `${width}: crosses the year`);
+      assert.equal(await end(), '2028-02-20', `${width}: crosses the year`);
       await set('Start date', '');
       assert.equal(await end(), '', `${width}: clearing the start clears the default end`);
       await set('Start date', '2027-05-10');
-      assert.equal(await end(), '2027-06-10', `${width}: a re-picked start gets the default end again`);
+      assert.equal(await end(), '2027-07-10', `${width}: a re-picked start gets the default end again`);
       await set('End date', '2028-03-01');
       await set('Start date', '2027-12-22');
       assert.equal(await end(), '2028-03-01', `${width}: a typed end date is never overwritten`);

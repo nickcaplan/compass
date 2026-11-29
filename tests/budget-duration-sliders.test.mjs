@@ -33,6 +33,15 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       assert.ok(box.h >= 44, `${width}: budget slider is at least 44px tall (${box.h})`);
       assert.equal(await p.$eval('#s-budget', e => e.getAttribute('aria-labelledby')), 'l-budget');
       assert.equal(await budgetReadout(), 'Not set', `${width}: empty budget readout`);
+      // Nick, 29 Nov 21:06: a fresh brief starts on tomorrow and ends two months later.
+      const tom0 = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); });
+      assert.equal(await val('[aria-label="Start date"]'), tom0, `${width}: fresh load starts on tomorrow`);
+      const end0 = await val('[aria-label="End date"]');
+      const e0 = new Date(tom0 + 'T00:00:00'); e0.setMonth(e0.getMonth() + 2);
+      assert.ok(end0 > tom0 && Math.abs(new Date(end0 + 'T00:00:00') - e0) <= 3 * 86400000, `${width}: fresh load ends about two months later (${end0})`);
+      assert.equal(await p.$eval('#s-duration', e => e.disabled), false, `${width}: duration slider is usable on load`);
+      await setNative('[aria-label="Start date"]', '');
+      assert.equal(await val('[aria-label="End date"]'), '', `${width}: clearing the start clears the default end`);
       assert.equal(await p.$eval('#s-duration', e => e.disabled), true, `${width}: duration slider waits for a start date`);
       assert.equal(await durReadout(), 'Not set');
       // Budget slider fills the typed field.
@@ -47,7 +56,8 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       await setNative('#s-budget', 100000);
       // Dates: start default end (#150, #152) and the duration slider.
       await setNative('[aria-label="Start date"]', '2027-03-15');
-      assert.equal(await val('[aria-label="End date"]'), '2027-04-15');
+      assert.equal(await val('[aria-label="End date"]'), '2027-05-15', `${width}: default end is two months after the start`);
+      await setNative('[aria-label="End date"]', '2027-04-15');
       assert.equal(await p.$eval('#s-duration', e => e.disabled), false);
       assert.equal(await durReadout(), '4 weeks', `${width}: 15 Mar to 15 Apr rounds to 4 weeks`);
       assert.equal(await text('.means-main'), 'About $25,000 a week', `${width}: weekly cost`);
@@ -73,10 +83,10 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       // Clearing a default end still clears it.
       await setNative('[aria-label="End date"]', '');
       await setNative('[aria-label="Start date"]', '2027-05-10');
-      assert.equal(await val('[aria-label="End date"]'), '2027-06-10');
+      assert.equal(await val('[aria-label="End date"]'), '2027-07-10');
       await setNative('[aria-label="Start date"]', '');
       assert.equal(await val('[aria-label="End date"]'), '', `${width}: #152 still clears the default end`);
-      // Nick, 29 Nov 15:59: opening an empty start picker fills tomorrow, and the end follows the one-month default.
+      // Nick, 29 Nov 15:59: opening an empty start picker fills tomorrow, and the end follows the two-month default.
       const tom = await p.evaluate(() => { const d = new Date(); d.setDate(d.getDate() + 1); return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-'); });
       await p.focus('[aria-label="End date"]');
       assert.equal(await val('[aria-label="Start date"]'), '', `${width}: keyboard focus elsewhere does not fill the start`);
