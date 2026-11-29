@@ -1317,10 +1317,12 @@ export default function App() {
   useEffect(() => {
     if (!cueGen) return;
     if (page !== 'planner') { clearCue(); return; }
-    const el = genRef.current;
-    if (!el) return;
+    // The walkthrough must reach generate() even when the Generate button is not
+    // mounted yet: the cue only scrolls to it and focuses it, it never gates it.
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const id = window.setTimeout(() => {
+      const el = genRef.current;
+      if (!el) return;
       el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
       el.focus({ preventScroll: true });
     }, 60);
