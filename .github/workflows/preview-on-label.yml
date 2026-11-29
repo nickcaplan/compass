@@ -4,11 +4,14 @@ name: Opt-in preview
 # request gets a preview when someone adds the `preview` label: this workflow
 # mirrors the PR head to preview/pr-<number>, refreshes it while the label
 # stays on, and removes it when the label comes off or the PR closes.
-# Production deploys from main are unaffected.
+# The label alone does nothing: the PR description must also carry a line
+# starting `Preview requested by Nick:` that quotes his word. Without it the
+# check fails and no preview branch is pushed (previews are opt in, only on
+# his say-so). Production deploys from main are unaffected.
 
 on:
   pull_request:
-    types: [labeled, unlabeled, synchronize, reopened, closed]
+    types: [labeled, unlabeled, synchronize, reopened, closed, edited]
 
 permissions:
   contents: write
@@ -21,6 +24,18 @@ jobs:
   preview-branch:
     runs-on: ubuntu-latest
     steps:
+      - name: Require Nick's word for a preview
+        id: word
+        if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if printf '%s\n' "$PR_BODY" | grep -qE '^Preview requested by Nick: .{8,}'; then
+            echo "Preview word found."
+          else
+            echo "::error::The preview label is on, but the PR description has no 'Preview requested by Nick: <his words>' line. Previews are opt in: remove the label unless Nick asked for one."
+            exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')
         with:
