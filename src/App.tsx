@@ -12,7 +12,6 @@ import type { User } from '@supabase/supabase-js';
 import { supabase, authController, googleOAuthCallback, emailAuthCallback, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './supabase';
 import EmailAuth from './EmailAuth';
 import { BriefColumns } from './BriefColumns';
-import { AnimatedKpiField } from './AnimatedKpiField';
 
 import logoUrl from './assets/thh-logo.svg';
 
@@ -1149,11 +1148,6 @@ export default function App() {
   const viewObjectiveLabels = viewBrief.objectives
     .map((id) => OBJECTIVES.find((o) => o.id === id)?.label ?? '')
     .filter((l) => l !== '');
-  // Each KPI belongs to exactly one objective, so it can inherit that
-  // objective's neutral shade even when several objectives are selected.
-  const kpiOptions = OBJECTIVES.filter((o) => brief.objectives.includes(o.id))
-    .flatMap((o) => o.kpis.map((k) => ({ label: k, objective: o.id })))
-    .filter((entry, i, a) => a.findIndex((e) => e.label === entry.label) === i);
   const now = new Date();
   const tomorrowISO = localTomorrowISO(now);
   const savedBriefReadOnly = savedEntry !== null && savedEntry.mode === 'view';
@@ -1917,51 +1911,48 @@ export default function App() {
 
   );
   const objectiveField = (
-          <div className="field planning-step">
-            <label id="g-objective">Objective</label>
-            <div className="pills" role="group" aria-labelledby="g-objective">
-              {OBJECTIVES.map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  className={`pill obj-${o.id}${brief.objectives.includes(o.id) ? '' : ' off'}`}
-                  aria-pressed={brief.objectives.includes(o.id)}
-                  onClick={() => toggleObjective(o.id)}
-                >
-                  {o.label}
-                </button>
-              ))}
+          <div className="field planning-step objkpi">
+            <label id="g-objective">Objective and KPI</label>
+            <div className="objkpi-rows" role="group" aria-labelledby="g-objective">
+              {OBJECTIVES.map((o) => {
+                const chosen = brief.objectives.includes(o.id);
+                return (
+                  <div key={o.id} className="objkpi-row">
+                    <button
+                      type="button"
+                      className={`opill objpill${chosen ? ' on' : ''}`}
+                      aria-pressed={chosen}
+                      onClick={() => toggleObjective(o.id)}
+                    >
+                      <TickIcon />
+                      {o.label}
+                    </button>
+                    <div className="objkpi-kpis" role="group" aria-label={`${o.label} KPIs`}>
+                      {o.kpis.map((k) => {
+                        const on = chosen && brief.kpis.includes(k);
+                        return (
+                          <button
+                            key={k}
+                            type="button"
+                            className={`opill kpipill${on ? ' on' : ''}`}
+                            aria-pressed={on}
+                            disabled={!chosen}
+                            onClick={() => toggleKpi(k)}
+                          >
+                            <TickIcon />
+                            {k}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hint objkpi-hint">
+              Choose an objective, then its KPIs. {brief.kpis.length} {brief.kpis.length === 1 ? 'KPI' : 'KPIs'} selected.
             </div>
           </div>
-
-
-  );
-  const kpiField = (
-          <AnimatedKpiField>
-            <div className="kpi-label-row">
-              <label id="g-kpi">KPI</label>
-              {kpiOptions.length > 0 && (
-                <span className="kpi-note">{brief.kpis.length ? 'Click to add or remove' : 'Pick at least one'}</span>
-              )}
-            </div>
-            {kpiOptions.length === 0 ? (
-              <div className="hint">Select an objective first</div>
-            ) : (
-              <div className="pills" role="group" aria-labelledby="g-kpi">
-                {kpiOptions.map((entry) => (
-                  <button
-                    key={entry.label}
-                    type="button"
-                    className={`pill obj-${entry.objective}${brief.kpis.includes(entry.label) ? '' : ' off'}`}
-                    aria-pressed={brief.kpis.includes(entry.label)}
-                    onClick={() => toggleKpi(entry.label)}
-                  >
-                    {entry.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </AnimatedKpiField>
 
 
   );
@@ -2283,11 +2274,11 @@ export default function App() {
           {wideBrief && !viewingSaved && !editingSaved && (stage === 'empty' || stage === 'filling') ? (
             <BriefColumns>
               <div className="brief-details">{nameField}{marketField}</div>
-              <div className="brief-goals">{objectiveField}{kpiField}</div>
+              <div className="brief-goals">{objectiveField}</div>
               <div className="brief-audience">{audienceField}</div>
               <div className="brief-timing">{budgetField}{durationField}{dividerField}{datesField}{meansField}</div>
             </BriefColumns>
-          ) : <>{nameField}{marketField}{objectiveField}{kpiField}{audienceField}{budgetField}{durationField}{dividerField}{datesField}{meansField}</>}
+          ) : <>{nameField}{marketField}{objectiveField}{audienceField}{budgetField}{durationField}{dividerField}{datesField}{meansField}</>}
 
           <span className="sr-only brief-status" role="status" aria-live="polite" aria-atomic="true">
             {briefProgressCount === null ? '' : `${briefProgressCount} OF 6 ANSWERED`}
@@ -2723,3 +2714,11 @@ export default function App() {
     </div>
   );
     }
+
+function TickIcon() {
+  return (
+    <svg className="tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 7.5l3 3 6-7" />
+    </svg>
+  );
+}

@@ -15,47 +15,51 @@ test('KPI chips use the workbook names, start unselected and can be clicked',{ti
  browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH??'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  const c=await browser.createBrowserContext(),p=await c.newPage();p.setDefaultTimeout(10000);
  await p.setViewport({width:1440,height:1000});await seedPlannerFixture(p);await p.goto(url+'#/planner');await p.waitForSelector('[aria-labelledby=g-objective]');await p.evaluate(()=>document.fonts.ready);
- const chips=()=>p.$$eval('[aria-labelledby=g-kpi] .pill',es=>es.map(e=>e.textContent));
- const pressed=()=>p.$$eval('[aria-labelledby=g-kpi] .pill',es=>es.map(e=>e.getAttribute('aria-pressed')));
- assert.equal(await p.$eval('.kpi-content .hint',e=>e.textContent),'Select an objective first');
- await p.locator('[aria-labelledby=g-objective] button:nth-child(1)').click();
- await p.waitForSelector('[aria-labelledby=g-kpi] .pill');
- assert.deepEqual(await chips(),['Reach','Impressions','Clicks','Listens']);
- assert.deepEqual(await pressed(),['false','false','false','false'],'KPIs start unselected');
- assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Pick at least one');
+
+ const obj=n=>`.objkpi-row:nth-child(${n}) .objpill`;
+ const kpiIn=(n,k)=>`.objkpi-row:nth-child(${n}) .kpipill:nth-child(${k})`;
+ const rowKpis=n=>p.$$eval(`.objkpi-row:nth-child(${n}) .kpipill`,es=>es.map(e=>[e.textContent,e.getAttribute('aria-pressed'),e.disabled]));
+ assert.equal(await p.$eval('#g-objective',e=>e.textContent),'Objective and KPI');
+ assert.equal(await p.$$eval('#g-kpi',e=>e.length),0,'the separate KPI field is gone');
+ assert.deepEqual(await p.$$eval('.objkpi-row',rs=>rs.map(r=>[...r.querySelectorAll('.kpipill')].map(k=>k.textContent))),[['Reach','Impressions','Clicks','Listens'],['Registrations','Clicks','Impressions'],['CPL']]);
+ assert.equal(await p.$eval('.objkpi-hint',e=>e.textContent),'Choose an objective, then its KPIs. 0 KPIs selected.');
+ assert.equal(await p.$$eval('.kpipill:not(:disabled)',e=>e.length),0,'no objective chosen: every KPI is disabled');
+ await p.locator(obj(1)).click();
+ assert.deepEqual(await rowKpis(1),[['Reach','false',false],['Impressions','false',false],['Clicks','false',false],['Listens','false',false]],'KPIs start unselected');
+ assert.equal(await rowKpis(2).then(r=>r.every(k=>k[2])),true,'an unchosen objective keeps its KPIs disabled');
  assert.match(await p.$eval('.brief-progress',e=>e.textContent),/2 OF 6 ANSWERED/);
  assert.equal(await p.$eval('.gen',e=>e.disabled),true,'no KPI chosen: Generate stays disabled');
  // Click Clicks on, then off again.
- await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
- assert.deepEqual(await pressed(),['false','false','true','false']);
- assert.equal(await p.$eval('.kpi-note',e=>e.textContent),'Click to add or remove');
+ await p.locator(kpiIn(1,3)).click();
+ assert.deepEqual((await rowKpis(1)).map(k=>k[1]),['false','false','true','false']);
+ assert.equal(await p.$eval('.objkpi-hint',e=>e.textContent),'Choose an objective, then its KPIs. 1 KPI selected.');
  assert.match(await p.$eval('.brief-progress',e=>e.textContent),/3 OF 6 ANSWERED/);
- await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(3)').click();
- assert.deepEqual(await pressed(),['false','false','false','false']);
+ await p.locator(kpiIn(1,3)).click();
+ assert.deepEqual((await rowKpis(1)).map(k=>k[1]),['false','false','false','false']);
  assert.match(await p.$eval('.brief-progress',e=>e.textContent),/2 OF 6 ANSWERED/);
- // A second objective adds its own unselected KPIs; shared names (Clicks, Impressions) appear once.
- await p.locator('[aria-labelledby=g-kpi] .pill:nth-child(1)').click();
- await p.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
- await p.waitForFunction(()=>document.querySelectorAll('[aria-labelledby=g-kpi] .pill').length===5);
- assert.deepEqual(await chips(),['Reach','Impressions','Clicks','Listens','CPL']);
- assert.deepEqual(await pressed(),['true','false','false','false','false'],'a picked KPI stays picked; the new objective adds none');
- // Removing an objective withdraws the KPIs only it offers, picked or not.
- await p.locator('[aria-labelledby=g-objective] button:nth-child(1)').click();
- await p.waitForFunction(()=>document.querySelectorAll('[aria-labelledby=g-kpi] .pill').length===1);
- assert.deepEqual(await chips(),['CPL']);
- assert.deepEqual(await pressed(),['false']);
- await p.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
- await p.waitForSelector('.kpi-content .hint');
+ // A shared KPI (Clicks) ticks under both Awareness and Consideration; brief.kpis stays flat.
+ await p.locator(kpiIn(1,1)).click();
+ await p.locator(obj(2)).click();
+ await p.locator(kpiIn(1,3)).click();
+ assert.deepEqual((await rowKpis(2)).map(k=>k[1]),['false','true','false'],'Clicks is ticked under Consideration too');
+ assert.equal(await p.$eval('.objkpi-hint',e=>e.textContent),'Choose an objective, then its KPIs. 2 KPIs selected.','a shared KPI counts once');
+ // Removing Awareness keeps the shared Clicks (Consideration still offers it) and drops Reach.
+ await p.locator(obj(1)).click();
+ assert.deepEqual((await rowKpis(1)).every(k=>k[2]&&k[1]==='false'),true);
+ assert.deepEqual((await rowKpis(2)).map(k=>k[1]),['false','true','false']);
+ assert.equal(await p.$eval('.objkpi-hint',e=>e.textContent),'Choose an objective, then its KPIs. 1 KPI selected.');
+ await p.locator(obj(2)).click();
+ assert.equal(await p.$eval('.objkpi-hint',e=>e.textContent),'Choose an objective, then its KPIs. 0 KPIs selected.');
  await c.close();
+
 
  // A full plan: Performance only offers CPL, and the options use one pick per tactic.
  const c2=await browser.createBrowserContext(),p2=await c2.newPage();p2.setDefaultTimeout(10000);
  await p2.setViewport({width:1440,height:1000});await seedPlannerFixture(p2);await p2.goto(url+'#/planner');await p2.waitForSelector('[aria-labelledby=g-objective]');
  await p2.type('#f-name','Clickable KPI campaign');
  await p2.locator('[aria-labelledby=g-market] button').click();
- await p2.locator('[aria-labelledby=g-objective] button:nth-child(3)').click();
- await p2.waitForSelector('[aria-labelledby=g-kpi] .pill');
- await p2.locator('[aria-labelledby=g-kpi] .pill').click();
+ await p2.locator('.objkpi-row:nth-child(3) .objpill').click();
+ await p2.locator('.objkpi-row:nth-child(3) .kpipill').click();
  await p2.locator('[aria-labelledby=g-audience] button').click();
  await p2.locator('#f-budget').fill('50000');
  const iso=days=>{const d=new Date();d.setDate(d.getDate()+days);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
@@ -77,7 +81,7 @@ test('KPI chips use the workbook names, start unselected and can be clicked',{ti
  const kpiRow=await p3.$$eval('.bsum>div',ds=>ds.find(d=>d.querySelector('.k')?.textContent==='KPI')?.querySelector('.v')?.textContent);
  assert.equal(kpiRow,'Audience penetration','read-only view keeps the stored KPIs');
  await p3.locator('.saved-plan-edit').click();await p3.waitForSelector('#f-name');
- await p3.waitForFunction(()=>document.querySelectorAll('[aria-labelledby=g-kpi] .pill[aria-pressed=true]').length===4);
+ await p3.waitForFunction(()=>document.querySelectorAll('.objkpi-row:nth-child(1) .kpipill[aria-pressed=true]').length===4);
  await c3.close();
  }finally{await browser?.close();server?.kill()}
 });
