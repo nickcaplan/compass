@@ -209,6 +209,7 @@ import {
   startNotFuture,
   campaignEnded,
   weeksLabel,
+  oneMonthAfter,
   type Brief,
   type ObjectiveId,
 } from './data';
@@ -1973,7 +1974,13 @@ export default function App() {
                   onPointerDown={clearCue}
                   value={brief.start}
                   min={tomorrowISO}
-                  onChange={(e) => patch({ start: e.target.value })}
+                  onChange={(e) => {
+                    const start = e.target.value;
+                    const end = oneMonthAfter(start);
+                    // Only an empty end date, or one still sitting on the one-month default, follows the start date.
+                    if (end && (brief.end === '' || brief.end === oneMonthAfter(brief.start))) patch({ start, end });
+                    else patch({ start });
+                  }}
                 />
                 <button
                   type="button"
