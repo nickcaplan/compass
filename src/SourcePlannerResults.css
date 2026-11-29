@@ -1,9 +1,14 @@
 .sp-results { line-height:1.6; min-width:0; }
-.sp-status, .sp-context, .sp-review, .sp-empty { padding:16px; border:1px solid var(--line-strong); border-radius:12px; background:var(--card); margin:16px 0; }
-.sp-status { border-left:4px solid var(--accent); }
-.sp-context h3, .sp-market h3 { font-size:20px; margin:0 0 8px; }
-.sp-context p, .sp-review p { margin:6px 0; }
-.sp-context, .sp-note, .sp-review, .sp-option>p { font-size:13px; color:var(--text2); }
+.sp-context, .sp-review, .sp-empty { padding:16px; border:1px solid var(--line-strong); border-radius:12px; background:var(--card); margin:16px 0; }
+.sp-market h3 { font-size:20px; margin:0 0 8px; }
+.sp-review p { margin:6px 0; }
+.sp-context-label { margin:0 0 4px; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.sp-context h3 { font-size:22px; line-height:1.25; margin:0 0 14px; overflow-wrap:anywhere; }
+.sp-context dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px 24px; margin:0 0 14px; }
+.sp-context dt { font-size:12px; color:var(--muted); }
+.sp-context dd { margin:2px 0 0; font-size:15px; color:var(--text); }
+.sp-context-note { margin:0; padding-top:12px; border-top:1px solid var(--line-strong); font-size:12px; color:var(--muted); }
+.sp-note, .sp-review, .sp-option>p { font-size:13px; color:var(--text2); }
 .sp-market { margin-top:28px; padding-top:24px; border-top:1px solid var(--line-strong); }
 .sp-market>header p { color:var(--muted); font-size:13px; }
 .sp-tactic { margin-top:28px; }

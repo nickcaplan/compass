@@ -43,7 +43,10 @@ async function openSavedPlan(page) {
 async function generateExample(page) {
   await clickButton(page, 'Fill it in for me');
   await page.waitForSelector('.planin .sp-results', { timeout: 40000 });
-  assert.match(await page.$eval('.sp-results', e => e.textContent), /Source options\. No allocated plan\./);
+  const text = await page.$eval('.sp-results', e => e.textContent);
+  assert.doesNotMatch(text, /Source options\. No allocated plan\./);
+  assert.match(text, /Your brief/);
+  assert.match(text, /no allocation, scaling or availability claim/);
 }
 
 async function signInTestUser(page) {

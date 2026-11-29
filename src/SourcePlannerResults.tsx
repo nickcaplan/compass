@@ -1,4 +1,4 @@
-import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd} from './data';
+import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd, formatDate} from './data';
 import type {Brief} from './data';
 import inventory from './inventory.mock.json';
 import {selectSourceOptions} from './plannerSourceOptions';
@@ -28,8 +28,16 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
  return <section className="sp-results" aria-label="Source options">
-  <p className="sp-status"><strong>Source options. No allocated plan.</strong></p>
-  <div className="sp-context"><h3>Your submitted brief</h3><p>{brief.name || 'Untitled campaign'}</p><p>{brief.audiences.join(' or ')} · {brief.budget===null?'No budget':`${usd(brief.budget)} budget context`}</p><p>{brief.start} to {brief.end}</p><p>Options suit any of the audiences you chose. Budget and dates are context only: no allocation, scaling or availability claim.</p></div>
+  <section className="sp-context" aria-label="Your submitted brief">
+   <p className="sp-context-label">Your brief</p>
+   <h3>{brief.name || 'Untitled campaign'}</h3>
+   <dl>
+    <div><dt>Audience</dt><dd>{brief.audiences.join(' or ')}</dd></div>
+    <div><dt>Budget</dt><dd>{brief.budget===null?'No budget':usd(brief.budget)}</dd></div>
+    <div><dt>Dates</dt><dd>{formatDate(brief.start)} to {formatDate(brief.end)}</dd></div>
+   </dl>
+   <p className="sp-context-note">Options suit any of the audiences you chose. Budget and dates are context only: no allocation, scaling or availability claim.</p>
+  </section>
   {markets.length===0&&<p role="status">Choose a market in your brief. No substitute market has been used.</p>}
   {markets.map(m=>{const result=selectSourceOptions(inventory.records,{market:m.label,objectives:objectives.map(o=>({label:o.label,kpis:o.kpis})),kpis:brief.kpis,audiences:brief.audiences,kpiRowValues:KPI_ROW_VALUES});return <section className="sp-market" key={m.id} aria-label={`${m.label} source options`}>
    <header><h3>{m.label}</h3><p>{objectives.map(o=>o.label).join(' + ')} · {result.selectedCount} recommended, one per tactic · {result.matchCount-result.selectedCount} alternatives · USD</p></header>
