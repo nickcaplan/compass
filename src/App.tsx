@@ -214,7 +214,7 @@ import {
   perWeekAmount,
   BUDGET_SLIDER,
   WEEKS_SLIDER,
-  oneMonthAfter,
+  twoMonthsAfter,
   type Brief,
   type ObjectiveId,
 } from './data';
@@ -667,6 +667,29 @@ function IndustryReel() {
   );
 }
 
+// Local-date tomorrow as YYYY-MM-DD (the device's own day, not UTC).
+function localTomorrowISO(now: Date): string {
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+
+// A new brief starts on tomorrow and ends two months later. Saved and edited plans keep their own dates.
+function freshBrief(): Brief {
+  const start = localTomorrowISO(new Date());
+  return { ...EMPTY_BRIEF, start, end: twoMonthsAfter(start) };
+}
+
+// True when the dates are blank or still the untouched new-brief defaults, so they are not user work.
+function datesAreDefault(b: Brief): boolean {
+  if (b.start === '' && b.end === '') return true;
+  const f = freshBrief();
+  return b.start === f.start && b.end === f.end;
+}
+
+function withoutDefaultDates(b: Brief): Brief {
+  return datesAreDefault(b) ? { ...b, start: '', end: '' } : b;
+}
+
 export default function App() {
   const [wideBrief, setWideBrief] = useState(() => window.matchMedia('(min-width:1200px)').matches);
   useEffect(() => {
@@ -676,7 +699,7 @@ export default function App() {
     return () => media.removeEventListener('change', update);
   }, []);
   const demoMode = new URLSearchParams(window.location.search).get('demo') === '1';
-  const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
+  const [brief, setBrief] = useState<Brief>(freshBrief);
   const editBaseline = useRef<Brief | null>(null);
   const [submittedBrief, setSubmittedBrief] = useState<Brief | null>(null);
   const [budgetText, setBudgetText] = useState('');
@@ -857,8 +880,8 @@ export default function App() {
   function hasPlannerWork() {
     const current = latestPlanner.current;
     return current.stage !== 'empty' || current.submittedBrief !== null || current.savedEntry !== null ||
-      answeredCount(current.brief) > 0 || current.brief.name.trim() !== '' || current.budgetText.trim() !== '' ||
-      current.brief.start !== '' || current.brief.end !== '';
+      answeredCount(withoutDefaultDates(current.brief)) > 0 || current.brief.name.trim() !== '' || current.budgetText.trim() !== '' ||
+      !datesAreDefault(current.brief);
   }
   function bindingKey(binding: DraftBinding) {
     return 'accountId' in binding ? accountDraftKey(binding.accountId) :
@@ -1118,6 +1141,8 @@ export default function App() {
   }, []);
 
   const count = answeredCount({ ...brief, audiences: brief.audiences.filter(a => AUDIENCES.includes(a)) });
+  // Untouched default dates are not the user's own answers: they do not start the form or its progress.
+  const ownCount = answeredCount(withoutDefaultDates({ ...brief, audiences: brief.audiences.filter(a => AUDIENCES.includes(a)) }));
   const weeks = campaignWeeks(brief.start, brief.end);
   const viewBrief = (stage === 'generating' || stage === 'gate' || stage === 'plan') && submittedBrief ? submittedBrief : brief;
   const viewWeeks = campaignWeeks(viewBrief.start, viewBrief.end);
@@ -1130,8 +1155,7 @@ export default function App() {
     .flatMap((o) => o.kpis.map((k) => ({ label: k, objective: o.id })))
     .filter((entry, i, a) => a.findIndex((e) => e.label === entry.label) === i);
   const now = new Date();
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const tomorrowISO = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  const tomorrowISO = localTomorrowISO(now);
   const savedBriefReadOnly = savedEntry !== null && savedEntry.mode === 'view';
   const viewingSaved = savedBriefReadOnly && stage === 'plan';
   const editingSaved = savedEntry !== null && savedEntry.mode === 'edit';
@@ -1142,8 +1166,8 @@ export default function App() {
       setBriefProgressCount(null);
       return;
     }
-    setBriefProgressCount(previous => count > 0 || previous !== null ? count : null);
-  }, [count, stage, viewingSaved, editingSaved]);
+    setBriefProgressCount(previous => ownCount > 0 || previous !== null ? count : null);
+  }, [count, ownCount, stage, viewingSaved, editingSaved]);
   // A page kept open across midnight must not retain an expired Edit form.
   useEffect(() => {
     if (editingSaved && savedPlans.some(p => p.id === savedEntry.id && campaignEnded(p.brief.end))) cancelEditSaved();
@@ -1178,10 +1202,10 @@ export default function App() {
 
   useEffect(() => {
     if (stage === 'empty' || stage === 'filling') {
-      setStage(count === 0 ? 'empty' : 'filling');
+      setStage(ownCount === 0 ? 'empty' : 'filling');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count]);
+  }, [ownCount]);
 
   const generationChecklist = !savedEntry ? ['Reading exact market and objective source rows', 'Excluding rows that require review', 'Keeping whole source packages and their currencies', 'Grouping source options by tactic'] : checklistFor(viewBrief);
   const genSteps = generationChecklist.length;
@@ -1250,10 +1274,10 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }
 
-  // Opening the start picker with an empty start fills tomorrow (the earliest allowed start); the end follows the one-month default.
+  // A cleared start refills with tomorrow (the earliest allowed start) when the picker opens; the end follows the two-month default.
   function defaultStartIfEmpty() {
     if (brief.start) return;
-    patch(brief.end === '' ? { start: tomorrowISO, end: oneMonthAfter(tomorrowISO) } : { start: tomorrowISO });
+    patch(brief.end === '' ? { start: tomorrowISO, end: twoMonthsAfter(tomorrowISO) } : { start: tomorrowISO });
   }
 
   function openDatePicker(ref: React.RefObject<HTMLInputElement | null>) {
@@ -1311,7 +1335,7 @@ export default function App() {
   // One tap fills an example, briefly shows the answers, then generates it.
   function fillDemo(force = false) {
     if (editingSaved) return;
-    const hasInput = count > 0 || (brief.markets?.length ?? 0) > 0 || brief.name.trim() !== '' || budgetText.trim() !== '';
+    const hasInput = answeredCount(withoutDefaultDates(brief)) > 0 || (brief.markets?.length ?? 0) > 0 || brief.name.trim() !== '' || budgetText.trim() !== '';
     if (hasInput && !force) {
       clearCue();
       setConfirmFill(true);
@@ -1381,7 +1405,7 @@ export default function App() {
   function clearPlannerState() {
     clearCue();
     clearSaveSpacer();
-    setBrief(EMPTY_BRIEF);
+    setBrief(freshBrief());
     setSubmittedBrief(null);
     setBudgetText('');
     setStage('empty');
@@ -1393,7 +1417,7 @@ export default function App() {
     setConfirmReset(false);
     setDeleteTarget(null);
     navigation.cancel();
-    latestPlanner.current = { brief: EMPTY_BRIEF, submittedBrief: null, savedEntry: null, budgetText: '', stage: 'empty' };
+    latestPlanner.current = { brief: freshBrief(), submittedBrief: null, savedEntry: null, budgetText: '', stage: 'empty' };
   }
 
   function reset() {
@@ -1573,7 +1597,7 @@ export default function App() {
   function replacementReason() {
     if (editingSaved) return editBaseline.current && briefValues(brief) !== briefValues(editBaseline.current) ? 'edit' : null;
     if (savedEntry) return null;
-    const hasInput = briefValues(brief) !== briefValues(EMPTY_BRIEF);
+    const hasInput = briefValues(brief) !== briefValues(freshBrief()) && !(briefValues({ ...brief, start: '', end: '' }) === briefValues({ ...EMPTY_BRIEF }) && datesAreDefault(brief));
     return hasInput ? stage === 'plan' ? 'unsaved' : 'draft' : null;
   }
 
@@ -2039,9 +2063,9 @@ export default function App() {
                   min={tomorrowISO}
                   onChange={(e) => {
                     const start = e.target.value;
-                    const end = oneMonthAfter(start);
+                    const end = twoMonthsAfter(start);
                     // Only an empty end date, or one still sitting on the one-month default, follows the start date.
-                    const onDefault = brief.end === '' || brief.end === oneMonthAfter(brief.start);
+                    const onDefault = brief.end === '' || brief.end === twoMonthsAfter(brief.start);
                     if (end && onDefault) patch({ start, end });
                     else if (start === '' && onDefault) patch({ start, end: '' }); // clearing the start clears the default end with it
                     else patch({ start });
