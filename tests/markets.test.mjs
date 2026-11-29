@@ -18,7 +18,7 @@ test('market options preserve shared pill styling and multi-selection without re
   assert.deepEqual(await p.$$eval('.brief-details .planning-step label',es=>es.map(e=>e.textContent)),['Campaign name','Market']);
   assert.deepEqual(await p.$$eval('.brief-goals .planning-step label',es=>es.map(e=>e.textContent)),['Objective','KPI']);
         assert.deepEqual(await p.$$eval('.brief-audience .planning-step label',es=>es.map(e=>e.textContent)),['Audience']);
-        assert.deepEqual(await p.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Campaign dates']);
+        assert.deepEqual(await p.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Duration','Campaign dates','What this means']);
  }else assert.equal(await p.$$eval('.planning-step label',es=>es.map(e=>e.textContent).slice(1,4).join(',')),'Market,Objective,KPI');
  await p.locator('[aria-labelledby=g-market] button').click();await p.focus('[aria-labelledby=g-market] button:nth-child(2)');await p.keyboard.press('Space');
  assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['true','true','false','false']);
