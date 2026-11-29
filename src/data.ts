@@ -180,6 +180,18 @@ export function startNotFuture(start: string): boolean {
   return d.getTime() <= today.getTime();
 }
 
+// The same day next month, or the last day of that month when it has no such day (31 Jan gives 28 Feb).
+export function oneMonthAfter(start: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start);
+  if (!m) return '';
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const probe = new Date(Date.UTC(y, mo - 1, d));
+  if (Number.isNaN(probe.getTime()) || probe.getUTCMonth() !== mo - 1) return '';
+  const lastDay = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+  const out = new Date(Date.UTC(y, mo, Math.min(d, lastDay)));
+  return `${out.getUTCFullYear()}-${String(out.getUTCMonth() + 1).padStart(2, '0')}-${String(out.getUTCDate()).padStart(2, '0')}`;
+}
+
 export function weeksLabel(weeks: number): string {
   return `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
 }
