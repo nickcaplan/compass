@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { profileInitials } from './profileInitials';
 import { withSavedMarket } from './savedPlanMarkets';
 import { downloadPlanPdf } from './planPdf';
@@ -209,6 +210,10 @@ import {
   startNotFuture,
   campaignEnded,
   weeksLabel,
+  weeksAfter,
+  perWeekLabel,
+  BUDGET_SLIDER,
+  WEEKS_SLIDER,
   oneMonthAfter,
   type Brief,
   type ObjectiveId,
@@ -354,6 +359,10 @@ function isBrief(value: unknown): value is Brief {
 // future seeds on top.
 const SEED_KEY = 'compass-seeded-plans';
 const SEED_VERSION = 2;
+
+function sliderFill(value: number, r: { min: number; max: number }): CSSProperties {
+  return { ['--p' as string]: `${((value - r.min) / (r.max - r.min)) * 100}%` } as CSSProperties;
+}
 
 function isoDaysFromNow(days: number, now = new Date()): string {
   // Local-time formatting: toISOString() is UTC and can land on the previous
@@ -1944,7 +1953,10 @@ export default function App() {
   );
   const budgetField = (
           <div className="field planning-step">
-            <label htmlFor="f-budget">Budget</label>
+            <div className="labelrow">
+              <label htmlFor="f-budget" id="l-budget">Budget</label>
+              <span className="readout" aria-hidden="true">{brief.budget !== null && brief.budget > 0 ? usd(brief.budget) : 'Not set'}</span>
+            </div>
             <input
               id="f-budget"
               className="ctl"
@@ -1954,13 +1966,43 @@ export default function App() {
               value={budgetText ? `$${budgetText}` : ''}
               onChange={(e) => onBudget(e.target.value)}
             />
+            <input
+              id="s-budget"
+              className="slider"
+              type="range"
+              aria-labelledby="l-budget"
+              aria-valuetext={brief.budget !== null && brief.budget > 0 ? usd(brief.budget) : 'Not set'}
+              min={BUDGET_SLIDER.min}
+              max={BUDGET_SLIDER.max}
+              step={BUDGET_SLIDER.step}
+              value={Math.min(BUDGET_SLIDER.max, Math.max(BUDGET_SLIDER.min, brief.budget ?? BUDGET_SLIDER.min))}
+              style={sliderFill(Math.min(BUDGET_SLIDER.max, Math.max(BUDGET_SLIDER.min, brief.budget ?? BUDGET_SLIDER.min)), BUDGET_SLIDER)}
+              onChange={(e) => onBudget(e.target.value)}
+            />
           </div>
 
 
   );
   const datesField = (
           <div className="field planning-step">
-            <label>Campaign dates</label>
+            <div className="labelrow">
+              <label id="l-duration">Campaign dates</label>
+              <span className="readout" aria-hidden="true">{weeks > 0 ? weeksLabel(weeks) : 'Pick a start date'}</span>
+            </div>
+            <input
+              id="s-duration"
+              className="slider"
+              type="range"
+              aria-labelledby="l-duration"
+              aria-valuetext={weeks > 0 ? weeksLabel(weeks) : 'Pick a start date first'}
+              min={WEEKS_SLIDER.min}
+              max={WEEKS_SLIDER.max}
+              step={WEEKS_SLIDER.step}
+              disabled={!weeksAfter(brief.start, 1)}
+              value={Math.min(WEEKS_SLIDER.max, Math.max(WEEKS_SLIDER.min, weeks > 0 ? weeks : 4))}
+              style={sliderFill(Math.min(WEEKS_SLIDER.max, Math.max(WEEKS_SLIDER.min, weeks > 0 ? weeks : 4)), WEEKS_SLIDER)}
+              onChange={(e) => patch({ end: weeksAfter(brief.start, Number(e.target.value)) })}
+            />
             <div className="daterow">
               <div className="datewrap">
                 <input
@@ -2033,6 +2075,9 @@ export default function App() {
               <div className="dur">
                 {formatDate(brief.start)} to {formatDate(brief.end)} · {weeksLabel(weeks)}
               </div>
+            )}
+            {weeks > 0 && perWeekLabel(brief.budget, weeks) && (
+              <div className="dur perweek">{perWeekLabel(brief.budget, weeks)}</div>
             )}
           </div>
 
