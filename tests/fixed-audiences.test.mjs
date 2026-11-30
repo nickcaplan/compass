@@ -23,8 +23,8 @@ test('natural audience pills stay consistent and invalid saved choices require a
     await p.evaluate(t=>document.documentElement.setAttribute('data-theme',t),theme);
     const g=await geometry();assert.ok(g.every(x=>x.font>=13&&!x.overflow));
     const consistency=await p.$$eval('[aria-labelledby=g-audience] button',bs=>{
-     const reference=getComputedStyle(document.querySelector('[aria-labelledby=g-objective] button'));
-     return bs.every(b=>{const s=getComputedStyle(b);return ['fontSize','fontFamily','padding','borderRadius','lineHeight'].every(k=>s[k]===reference[k])&&b.getBoundingClientRect().height===document.querySelector('[aria-labelledby=g-objective] button').getBoundingClientRect().height});
+     const reference=getComputedStyle(document.querySelector('[aria-labelledby=g-market] button'));
+     return bs.every(b=>{const s=getComputedStyle(b);return ['fontSize','fontFamily','padding','borderRadius','lineHeight'].every(k=>s[k]===reference[k])&&b.getBoundingClientRect().height===document.querySelector('[aria-labelledby=g-market] button').getBoundingClientRect().height});
     });assert.equal(consistency,true);
     // Full labels remain single-line. Natural flex wrapping pairs only where
     // the unmodified shared pill dimensions fit in the current card.

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { profileInitials } from './profileInitials';
 import { withSavedMarket } from './savedPlanMarkets';
 import { downloadPlanPdf } from './planPdf';
@@ -11,7 +12,6 @@ import type { User } from '@supabase/supabase-js';
 import { supabase, authController, googleOAuthCallback, emailAuthCallback, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './supabase';
 import EmailAuth from './EmailAuth';
 import { BriefColumns } from './BriefColumns';
-import { AnimatedKpiField } from './AnimatedKpiField';
 
 import logoUrl from './assets/thh-logo.svg';
 
@@ -209,7 +209,11 @@ import {
   startNotFuture,
   campaignEnded,
   weeksLabel,
-  oneMonthAfter,
+  weeksAfter,
+  perWeekAmount,
+  BUDGET_SLIDER,
+  WEEKS_SLIDER,
+  twoMonthsAfter,
   type Brief,
   type ObjectiveId,
 } from './data';
@@ -354,6 +358,14 @@ function isBrief(value: unknown): value is Brief {
 // future seeds on top.
 const SEED_KEY = 'compass-seeded-plans';
 const SEED_VERSION = 2;
+
+function usdShort(n: number): string {
+  return n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`;
+}
+
+function sliderFill(value: number, r: { min: number; max: number }): CSSProperties {
+  return { ['--p' as string]: `${((value - r.min) / (r.max - r.min)) * 100}%` } as CSSProperties;
+}
 
 function isoDaysFromNow(days: number, now = new Date()): string {
   // Local-time formatting: toISOString() is UTC and can land on the previous
@@ -654,6 +666,29 @@ function IndustryReel() {
   );
 }
 
+// Local-date tomorrow as YYYY-MM-DD (the device's own day, not UTC).
+function localTomorrowISO(now: Date): string {
+  const t = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+}
+
+// A new brief starts on tomorrow and ends two months later. Saved and edited plans keep their own dates.
+function freshBrief(): Brief {
+  const start = localTomorrowISO(new Date());
+  return { ...EMPTY_BRIEF, start, end: twoMonthsAfter(start) };
+}
+
+// True when the dates are blank or still the untouched new-brief defaults, so they are not user work.
+function datesAreDefault(b: Brief): boolean {
+  if (b.start === '' && b.end === '') return true;
+  const f = freshBrief();
+  return b.start === f.start && b.end === f.end;
+}
+
+function withoutDefaultDates(b: Brief): Brief {
+  return datesAreDefault(b) ? { ...b, start: '', end: '' } : b;
+}
+
 export default function App() {
   const [wideBrief, setWideBrief] = useState(() => window.matchMedia('(min-width:1200px)').matches);
   useEffect(() => {
@@ -663,7 +698,7 @@ export default function App() {
     return () => media.removeEventListener('change', update);
   }, []);
   const demoMode = new URLSearchParams(window.location.search).get('demo') === '1';
-  const [brief, setBrief] = useState<Brief>(EMPTY_BRIEF);
+  const [brief, setBrief] = useState<Brief>(freshBrief);
   const editBaseline = useRef<Brief | null>(null);
   const [submittedBrief, setSubmittedBrief] = useState<Brief | null>(null);
   const [budgetText, setBudgetText] = useState('');
@@ -844,8 +879,8 @@ export default function App() {
   function hasPlannerWork() {
     const current = latestPlanner.current;
     return current.stage !== 'empty' || current.submittedBrief !== null || current.savedEntry !== null ||
-      answeredCount(current.brief) > 0 || current.brief.name.trim() !== '' || current.budgetText.trim() !== '' ||
-      current.brief.start !== '' || current.brief.end !== '';
+      answeredCount(withoutDefaultDates(current.brief)) > 0 || current.brief.name.trim() !== '' || current.budgetText.trim() !== '' ||
+      !datesAreDefault(current.brief);
   }
   function bindingKey(binding: DraftBinding) {
     return 'accountId' in binding ? accountDraftKey(binding.accountId) :
@@ -1105,20 +1140,16 @@ export default function App() {
   }, []);
 
   const count = answeredCount({ ...brief, audiences: brief.audiences.filter(a => AUDIENCES.includes(a)) });
+  // Untouched default dates are not the user's own answers: they do not start the form or its progress.
+  const ownCount = answeredCount(withoutDefaultDates({ ...brief, audiences: brief.audiences.filter(a => AUDIENCES.includes(a)) }));
   const weeks = campaignWeeks(brief.start, brief.end);
   const viewBrief = (stage === 'generating' || stage === 'gate' || stage === 'plan') && submittedBrief ? submittedBrief : brief;
   const viewWeeks = campaignWeeks(viewBrief.start, viewBrief.end);
   const viewObjectiveLabels = viewBrief.objectives
     .map((id) => OBJECTIVES.find((o) => o.id === id)?.label ?? '')
     .filter((l) => l !== '');
-  // Each KPI belongs to exactly one objective, so it can inherit that
-  // objective's neutral shade even when several objectives are selected.
-  const kpiOptions = OBJECTIVES.filter((o) => brief.objectives.includes(o.id))
-    .flatMap((o) => o.kpis.map((k) => ({ label: k, objective: o.id })))
-    .filter((entry, i, a) => a.findIndex((e) => e.label === entry.label) === i);
   const now = new Date();
-  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  const tomorrowISO = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
+  const tomorrowISO = localTomorrowISO(now);
   const savedBriefReadOnly = savedEntry !== null && savedEntry.mode === 'view';
   const viewingSaved = savedBriefReadOnly && stage === 'plan';
   const editingSaved = savedEntry !== null && savedEntry.mode === 'edit';
@@ -1129,8 +1160,8 @@ export default function App() {
       setBriefProgressCount(null);
       return;
     }
-    setBriefProgressCount(previous => count > 0 || previous !== null ? count : null);
-  }, [count, stage, viewingSaved, editingSaved]);
+    setBriefProgressCount(previous => ownCount > 0 || previous !== null ? count : null);
+  }, [count, ownCount, stage, viewingSaved, editingSaved]);
   // A page kept open across midnight must not retain an expired Edit form.
   useEffect(() => {
     if (editingSaved && savedPlans.some(p => p.id === savedEntry.id && campaignEnded(p.brief.end))) cancelEditSaved();
@@ -1165,10 +1196,10 @@ export default function App() {
 
   useEffect(() => {
     if (stage === 'empty' || stage === 'filling') {
-      setStage(count === 0 ? 'empty' : 'filling');
+      setStage(ownCount === 0 ? 'empty' : 'filling');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count]);
+  }, [ownCount]);
 
   const generationChecklist = !savedEntry ? ['Reading exact market and objective source rows', 'Excluding rows that require review', 'Keeping whole source packages and their currencies', 'Grouping source options by tactic'] : checklistFor(viewBrief);
   const genSteps = generationChecklist.length;
@@ -1237,6 +1268,12 @@ export default function App() {
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
   }
 
+  // A cleared start refills with tomorrow (the earliest allowed start) when the picker opens; the end follows the two-month default.
+  function defaultStartIfEmpty() {
+    if (brief.start) return;
+    patch(brief.end === '' ? { start: tomorrowISO, end: twoMonthsAfter(tomorrowISO) } : { start: tomorrowISO });
+  }
+
   function openDatePicker(ref: React.RefObject<HTMLInputElement | null>) {
     clearCue();
     const el = ref.current;
@@ -1292,7 +1329,7 @@ export default function App() {
   // One tap fills an example, briefly shows the answers, then generates it.
   function fillDemo(force = false) {
     if (editingSaved) return;
-    const hasInput = count > 0 || (brief.markets?.length ?? 0) > 0 || brief.name.trim() !== '' || budgetText.trim() !== '';
+    const hasInput = answeredCount(withoutDefaultDates(brief)) > 0 || (brief.markets?.length ?? 0) > 0 || brief.name.trim() !== '' || budgetText.trim() !== '';
     if (hasInput && !force) {
       clearCue();
       setConfirmFill(true);
@@ -1362,7 +1399,7 @@ export default function App() {
   function clearPlannerState() {
     clearCue();
     clearSaveSpacer();
-    setBrief(EMPTY_BRIEF);
+    setBrief(freshBrief());
     setSubmittedBrief(null);
     setBudgetText('');
     setStage('empty');
@@ -1374,7 +1411,7 @@ export default function App() {
     setConfirmReset(false);
     setDeleteTarget(null);
     navigation.cancel();
-    latestPlanner.current = { brief: EMPTY_BRIEF, submittedBrief: null, savedEntry: null, budgetText: '', stage: 'empty' };
+    latestPlanner.current = { brief: freshBrief(), submittedBrief: null, savedEntry: null, budgetText: '', stage: 'empty' };
   }
 
   function reset() {
@@ -1554,7 +1591,7 @@ export default function App() {
   function replacementReason() {
     if (editingSaved) return editBaseline.current && briefValues(brief) !== briefValues(editBaseline.current) ? 'edit' : null;
     if (savedEntry) return null;
-    const hasInput = briefValues(brief) !== briefValues(EMPTY_BRIEF);
+    const hasInput = briefValues(brief) !== briefValues(freshBrief()) && !(briefValues({ ...brief, start: '', end: '' }) === briefValues({ ...EMPTY_BRIEF }) && datesAreDefault(brief));
     return hasInput ? stage === 'plan' ? 'unsaved' : 'draft' : null;
   }
 
@@ -1874,51 +1911,48 @@ export default function App() {
 
   );
   const objectiveField = (
-          <div className="field planning-step">
-            <label id="g-objective">Objective</label>
-            <div className="pills" role="group" aria-labelledby="g-objective">
-              {OBJECTIVES.map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  className={`pill obj-${o.id}${brief.objectives.includes(o.id) ? '' : ' off'}`}
-                  aria-pressed={brief.objectives.includes(o.id)}
-                  onClick={() => toggleObjective(o.id)}
-                >
-                  {o.label}
-                </button>
-              ))}
+          <div className="field planning-step objkpi">
+            <label id="g-objective">Objective and KPI</label>
+            <div className="objkpi-rows" role="group" aria-labelledby="g-objective">
+              {OBJECTIVES.map((o) => {
+                const chosen = brief.objectives.includes(o.id);
+                return (
+                  <div key={o.id} className="objkpi-row">
+                    <button
+                      type="button"
+                      className={`opill objpill${chosen ? ' on' : ''}`}
+                      aria-pressed={chosen}
+                      onClick={() => toggleObjective(o.id)}
+                    >
+                      <TickIcon />
+                      {o.label}
+                    </button>
+                    <div className="objkpi-kpis" role="group" aria-label={`${o.label} KPIs`}>
+                      {o.kpis.map((k) => {
+                        const on = chosen && brief.kpis.includes(k);
+                        return (
+                          <button
+                            key={k}
+                            type="button"
+                            className={`opill kpipill${on ? ' on' : ''}`}
+                            aria-pressed={on}
+                            disabled={!chosen}
+                            onClick={() => toggleKpi(k)}
+                          >
+                            <TickIcon />
+                            {k}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hint objkpi-hint">
+              Choose an objective, then its KPIs. {brief.kpis.length} {brief.kpis.length === 1 ? 'KPI' : 'KPIs'} selected.
             </div>
           </div>
-
-
-  );
-  const kpiField = (
-          <AnimatedKpiField>
-            <div className="kpi-label-row">
-              <label id="g-kpi">KPI</label>
-              {kpiOptions.length > 0 && (
-                <span className="kpi-note">{brief.kpis.length ? 'Click to add or remove' : 'Pick at least one'}</span>
-              )}
-            </div>
-            {kpiOptions.length === 0 ? (
-              <div className="hint">Select an objective first</div>
-            ) : (
-              <div className="pills" role="group" aria-labelledby="g-kpi">
-                {kpiOptions.map((entry) => (
-                  <button
-                    key={entry.label}
-                    type="button"
-                    className={`pill obj-${entry.objective}${brief.kpis.includes(entry.label) ? '' : ' off'}`}
-                    aria-pressed={brief.kpis.includes(entry.label)}
-                    onClick={() => toggleKpi(entry.label)}
-                  >
-                    {entry.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </AnimatedKpiField>
 
 
   );
@@ -1943,8 +1977,11 @@ export default function App() {
 
   );
   const budgetField = (
-          <div className="field planning-step">
-            <label htmlFor="f-budget">Budget</label>
+          <div className="field planning-step sg">
+            <div className="labelrow">
+              <label htmlFor="f-budget" id="l-budget">Budget</label>
+              <span className="readout" aria-hidden="true">{brief.budget !== null && brief.budget > 0 ? usd(brief.budget) : 'Not set'}</span>
+            </div>
             <input
               id="f-budget"
               className="ctl"
@@ -1954,13 +1991,54 @@ export default function App() {
               value={budgetText ? `$${budgetText}` : ''}
               onChange={(e) => onBudget(e.target.value)}
             />
+            <input
+              id="s-budget"
+              className="slider"
+              type="range"
+              aria-labelledby="l-budget"
+              aria-valuetext={brief.budget !== null && brief.budget > 0 ? usd(brief.budget) : 'Not set'}
+              min={BUDGET_SLIDER.min}
+              max={BUDGET_SLIDER.max}
+              step={BUDGET_SLIDER.step}
+              value={Math.min(BUDGET_SLIDER.max, Math.max(BUDGET_SLIDER.min, brief.budget ?? BUDGET_SLIDER.min))}
+              style={sliderFill(Math.min(BUDGET_SLIDER.max, Math.max(BUDGET_SLIDER.min, brief.budget ?? BUDGET_SLIDER.min)), BUDGET_SLIDER)}
+              onChange={(e) => onBudget(e.target.value)}
+            />
+            <div className="slider-ends" aria-hidden="true"><span>{usdShort(BUDGET_SLIDER.min)}</span><span>{usdShort(BUDGET_SLIDER.max)}</span></div>
           </div>
 
 
   );
+  const durationField = (
+          <div className="field planning-step sg">
+            <div className="labelrow">
+              <label id="l-duration">Duration</label>
+              <span className="readout" aria-hidden="true">{weeks > 0 ? weeksLabel(weeks) : 'Not set'}</span>
+            </div>
+            <div className="sg-hint hint">{weeksAfter(brief.start, 1) ? 'The slider moves the end date.' : 'Pick a start date to use the slider.'}</div>
+            <input
+              id="s-duration"
+              className="slider"
+              type="range"
+              aria-labelledby="l-duration"
+              aria-valuetext={weeks > 0 ? weeksLabel(weeks) : 'Pick a start date first'}
+              min={WEEKS_SLIDER.min}
+              max={WEEKS_SLIDER.max}
+              step={WEEKS_SLIDER.step}
+              disabled={!weeksAfter(brief.start, 1)}
+              value={Math.min(WEEKS_SLIDER.max, Math.max(WEEKS_SLIDER.min, weeks > 0 ? weeks : 4))}
+              style={sliderFill(Math.min(WEEKS_SLIDER.max, Math.max(WEEKS_SLIDER.min, weeks > 0 ? weeks : 4)), WEEKS_SLIDER)}
+              onChange={(e) => patch({ end: weeksAfter(brief.start, Number(e.target.value)) })}
+            />
+            <div className="slider-ends" aria-hidden="true"><span>{weeksLabel(WEEKS_SLIDER.min)}</span><span>{weeksLabel(WEEKS_SLIDER.max)}</span></div>
+          </div>
+  );
+  const dividerField = <div className="brief-rule" aria-hidden="true" />;
   const datesField = (
           <div className="field planning-step">
-            <label>Campaign dates</label>
+            <div className="labelrow">
+              <label id="l-dates">Campaign dates</label>
+            </div>
             <div className="daterow">
               <div className="datewrap">
                 <input
@@ -1971,14 +2049,16 @@ export default function App() {
                   className={`ctl${!brief.start ? " date-empty" : ""}`}
                   type="date"
                   onFocus={clearCue}
-                  onPointerDown={clearCue}
+                  onPointerDown={() => { clearCue(); defaultStartIfEmpty(); }}
                   value={brief.start}
                   min={tomorrowISO}
                   onChange={(e) => {
                     const start = e.target.value;
-                    const end = oneMonthAfter(start);
+                    const end = twoMonthsAfter(start);
                     // Only an empty end date, or one still sitting on the one-month default, follows the start date.
-                    if (end && (brief.end === '' || brief.end === oneMonthAfter(brief.start))) patch({ start, end });
+                    const onDefault = brief.end === '' || brief.end === twoMonthsAfter(brief.start);
+                    if (end && onDefault) patch({ start, end });
+                    else if (start === '' && onDefault) patch({ start, end: '' }); // clearing the start clears the default end with it
                     else patch({ start });
                   }}
                 />
@@ -1986,7 +2066,7 @@ export default function App() {
                   type="button"
                   className="calbtn"
                   aria-label="Choose start date"
-                  onClick={() => openDatePicker(startRef)}
+                  onClick={() => { defaultStartIfEmpty(); openDatePicker(startRef); }}
                 >
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <rect x="3" y="4.5" width="18" height="16" rx="2.5" />
@@ -2031,6 +2111,21 @@ export default function App() {
               <div className="dur">
                 {formatDate(brief.start)} to {formatDate(brief.end)} · {weeksLabel(weeks)}
               </div>
+            )}
+          </div>
+  );
+  const meansField = (
+          <div className="field planning-step means" aria-live="polite">
+            <div className="labelrow">
+              <label id="l-means">What this means</label>
+            </div>
+            {weeks > 0 && perWeekAmount(brief.budget, weeks) && brief.budget !== null ? (
+              <>
+                <div className="means-main">About <strong>{perWeekAmount(brief.budget, weeks)}</strong> a week</div>
+                <div className="dur">{usd(brief.budget)} over {weeksLabel(weeks)}, ending {formatDate(brief.end)}.</div>
+              </>
+            ) : (
+              <div className="dur">Set a budget and dates to see the weekly cost.</div>
             )}
           </div>
 
@@ -2179,11 +2274,11 @@ export default function App() {
           {wideBrief && !viewingSaved && !editingSaved && (stage === 'empty' || stage === 'filling') ? (
             <BriefColumns>
               <div className="brief-details">{nameField}{marketField}</div>
-              <div className="brief-goals">{objectiveField}{kpiField}</div>
+              <div className="brief-goals">{objectiveField}</div>
               <div className="brief-audience">{audienceField}</div>
-              <div className="brief-timing">{budgetField}{datesField}</div>
+              <div className="brief-timing">{budgetField}{durationField}{dividerField}{datesField}{meansField}</div>
             </BriefColumns>
-          ) : <>{nameField}{marketField}{objectiveField}{kpiField}{audienceField}{budgetField}{datesField}</>}
+          ) : <>{nameField}{marketField}{objectiveField}{audienceField}{budgetField}{durationField}{dividerField}{datesField}{meansField}</>}
 
           <span className="sr-only brief-status" role="status" aria-live="polite" aria-atomic="true">
             {briefProgressCount === null ? '' : `${briefProgressCount} OF 6 ANSWERED`}
@@ -2619,3 +2714,11 @@ export default function App() {
     </div>
   );
     }
+
+function TickIcon() {
+  return (
+    <svg className="tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 7.5l3 3 6-7" />
+    </svg>
+  );
+}

@@ -16,16 +16,16 @@ test('market options preserve shared pill styling and multi-selection without re
  assert.equal(await p.$eval('.gen',e=>e.disabled),true);
  if(width>=1200){
   assert.deepEqual(await p.$$eval('.brief-details .planning-step label',es=>es.map(e=>e.textContent)),['Campaign name','Market']);
-  assert.deepEqual(await p.$$eval('.brief-goals .planning-step label',es=>es.map(e=>e.textContent)),['Objective','KPI']);
+  assert.deepEqual(await p.$$eval('.brief-goals .planning-step label',es=>es.map(e=>e.textContent)),['Objective and KPI']);
         assert.deepEqual(await p.$$eval('.brief-audience .planning-step label',es=>es.map(e=>e.textContent)),['Audience']);
-        assert.deepEqual(await p.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Campaign dates']);
- }else assert.equal(await p.$$eval('.planning-step label',es=>es.map(e=>e.textContent).slice(1,4).join(',')),'Market,Objective,KPI');
+        assert.deepEqual(await p.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Duration','Campaign dates','What this means']);
+ }else assert.equal(await p.$$eval('.planning-step label',es=>es.map(e=>e.textContent).slice(1,4).join(',')),'Market,Objective and KPI,Audience');
  await p.locator('[aria-labelledby=g-market] button').click();await p.focus('[aria-labelledby=g-market] button:nth-child(2)');await p.keyboard.press('Space');
  assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['true','true','false','false']);
  assert.equal(await p.$('#market-hint'),null);
  assert.equal(await p.$eval('[aria-labelledby=g-market]',e=>e.hasAttribute('aria-describedby')),false);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- assert.equal(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.every(b=>b.getBoundingClientRect().height===document.querySelector('[aria-labelledby=g-objective] button').getBoundingClientRect().height)),true);
+ assert.equal(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.every(b=>b.getBoundingClientRect().height===document.querySelector('[aria-labelledby=g-audience] button').getBoundingClientRect().height)),true);
  if(width===390){
   const click=async text=>{const h=await p.evaluateHandle(t=>[...document.querySelectorAll('button')].find(b=>b.textContent.trim().replace(/\s*→$/,'')===t),text);assert.ok(h.asElement(),text);await h.asElement().click();await h.dispose()};
   await p.goto(url+'?demo=1');await p.waitForSelector('.demofill');
