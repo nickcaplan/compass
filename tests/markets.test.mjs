@@ -14,6 +14,7 @@ test('market options preserve shared pill styling and multi-selection without re
  assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.textContent)),['North America','UK','France','Germany','Global','Asia','Africa','South America','China']);
  assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button:disabled',bs=>bs.map(b=>b.textContent)),['Asia','Africa','South America','China']);
  assert.equal(await p.$eval('#market-inactive-note',e=>e.textContent),'Asia, Africa, South America and China are not available yet.');
+ {const gap=await p.evaluate(()=>{const n=document.querySelector('#market-inactive-note').getBoundingClientRect();return n.top-Math.max(...[...document.querySelectorAll('[aria-labelledby=g-market] button')].map(b=>b.getBoundingClientRect().bottom))});assert.ok(gap>=8&&gap<=12,`note sits 8 to 12px below the last market pill row, got ${gap}`)}
  assert.equal(await p.$$eval('[aria-labelledby=g-market] [aria-pressed=true]',bs=>bs.length),0,'new unsaved brief still requires a market');
  assert.equal(await p.$eval('.gen',e=>e.disabled),true);
  if(width>=1200){

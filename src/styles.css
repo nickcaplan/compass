@@ -698,3 +698,4 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 @container brief-layout (max-width:45em){.objkpi-row{grid-template-columns:minmax(0,1fr)}}
 
 .pill.inactive{border-style:dashed;cursor:not-allowed;opacity:.6}
+#market-inactive-note{margin:10px 0 0}
