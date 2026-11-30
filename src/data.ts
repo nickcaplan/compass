@@ -49,7 +49,11 @@ export const MARKETS = [
   {id:'uk',label:'UK'},
   {id:'france',label:'France'},
   {id:'germany',label:'Germany'},
+  {id:'global',label:'Global'},
 ] as const;
+// Shown on the form but not selectable: Ben's 27 Nov brief asks for these as
+// visual-only options. There is no inventory for them and none is invented.
+export const INACTIVE_MARKETS = ['Asia','Africa','South America','China'] as const;
 export type MarketId = typeof MARKETS[number]['id'];
 
 // Money is shown in US dollars only (Ben's 27 November amends, confirmed by
