@@ -22,13 +22,13 @@ test('submitted brief card pairs each objective with its KPIs and shows market, 
       await p.setViewport({width, height: 1000});
       await p.goto(url + '#/planner');
       await p.waitForSelector('#f-name');
-      const pill = (group, text) => p.evaluate((g, t) => { const b = [...document.querySelectorAll(`[aria-labelledby=${g}] button`)].find(x => x.textContent.trim() === t); if (!b) throw Error('no pill ' + t); b.click(); }, group, text);
+      const pill = (group, text) => p.evaluate((g, t) => { const b = [...document.querySelectorAll(g === 'g-kpi' ? '.kpipill:not(:disabled)' : '.objpill')].find(x => x.textContent.trim() === t); if (!b) throw Error('no pill ' + t); b.click(); }, group, text);
       await p.type('#f-name', 'Test campaign');
       await p.locator('[aria-labelledby=g-market] button').click();
       for (const o of sc.objectives) await pill('g-objective', o);
-      await p.waitForSelector('[aria-labelledby=g-kpi] .pill');
+      await p.waitForSelector('.kpipill:not(:disabled)');
       // Clear KPIs the form pre-selects, then choose exactly the scenario's.
-      const selected = await p.$$eval('[aria-labelledby=g-kpi] button', es => es.filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.textContent.trim()));
+      const selected = await p.$$eval('.kpipill', es => [...new Set(es.filter(e => e.getAttribute('aria-pressed') === 'true').map(e => e.textContent.trim()))]);
       for (const k of selected) if (!sc.kpis.includes(k)) await pill('g-kpi', k);
       for (const k of sc.kpis) if (!selected.includes(k)) await pill('g-kpi', k);
       await p.locator('[aria-labelledby=g-audience] button').click();

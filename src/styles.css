@@ -225,20 +225,9 @@ input.ctl{color:var(--text)}
 .pill.off{border-color:var(--line-mid);color:var(--muted)}
 .pill.more{border-color:var(--line-mid);color:var(--muted)}
 .pill.more:hover{border-color:var(--accent-ink);color:var(--accent-ink)}
-.pill.obj-awareness{border-color:var(--obj-awareness-line);background:var(--obj-awareness);color:var(--obj-awareness-ink)}
-.pill.obj-awareness.off{background:none;border-color:var(--obj-awareness-line);color:var(--muted)}
-.pill.obj-consideration{border-color:var(--obj-consideration);background:var(--obj-consideration);color:var(--obj-consideration-ink)}
-.pill.obj-consideration.off{background:none;border-color:var(--obj-consideration-line);color:var(--muted)}
-.pill.obj-performance{border-color:var(--obj-performance-line);background:var(--obj-performance);color:var(--obj-performance-ink)}
-.pill.obj-performance.off{background:none;border-color:var(--obj-performance-line);color:var(--muted)}
 /* KPI chips are read-only: every shown KPI comes included with its objective,
    so each carries that objective's filled shade and none is interactive. */
-[aria-labelledby=g-kpi] .pill{cursor:default}
 /* The inclusion note shares the label line so the measured column gains no height. */
-.kpi-label-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-.kpi-label-row>label{margin-bottom:0}
-.kpi-label-row{margin-bottom:7px}
-.kpi-note{font-size:10.5px;font-weight:500;color:var(--muted);text-align:right}
 .gen{background:linear-gradient(100deg,var(--accent),var(--accent2));color:var(--on-accent);box-shadow:0 8px 30px rgba(254,202,10,.22)}
 .planhead{border-bottom:1px solid var(--line)}
 .cap{color:var(--faint)}
@@ -588,7 +577,6 @@ input.ctl{color:var(--text)}
 .pc-share:hover,.pc-delete:hover{color:var(--text)}
 
 /* Unselected Objective choices are peers; colour coding begins on selection. */
-[aria-labelledby=g-objective] .pill.off{border-color:var(--muted);color:var(--muted);background:none}
 
 /* Explain legacy saved briefs without a required answer, next to Regenerate. */
 .regenerate-required{margin-top:10px;color:var(--date-error);font-size:13px;font-weight:600;line-height:1.5}
@@ -659,9 +647,6 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .brief-audience{grid-column:1/-1;min-width:0}
 .brief-timing{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
 .brief-columns .field{margin:0;min-width:0}
-.kpi-field{box-sizing:border-box;min-width:0}
-.kpi-content{display:flow-root;min-width:0}
-.kpi-content>.hint{margin-bottom:0}
 /* Text enlargement needs the single-column form before labels get squeezed. */
 @media(min-width:1200px){.brief-first>.form{container:brief-layout / inline-size}}
 @container brief-layout (max-width:45em){
@@ -669,12 +654,6 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
  .brief-timing{grid-template-columns:minmax(0,1fr)}
 }
 
-/* Empty KPI and Market boxes share a baseline without fixing expanded KPI height. */
-.brief-goals [aria-labelledby="g-objective"]{min-height:var(--brief-name-height);align-items:center}
-.brief-goals .kpi-content>.hint{min-height:var(--brief-market-height);display:flex;align-items:center}
-@container brief-layout (max-width:45em){
- .brief-goals [aria-labelledby="g-objective"],.brief-goals .kpi-content>.hint{min-height:0}
-}
 
 /* Budget and duration sliders */
 .labelrow{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin-bottom:7px}
@@ -697,3 +676,23 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .means .dur{margin-top:0;font-size:12px;color:var(--text2);letter-spacing:.02em}
 .brief-timing .sg{display:grid;grid-template-rows:subgrid;grid-row:span 4;row-gap:0;min-width:0}
 @container brief-layout (max-width:45em){.brief-timing .sg-hint{display:none}.brief-timing .sg{grid-row:auto;display:block}}
+
+/* Objective and KPI: one row per objective with its KPIs beside it. */
+.objkpi-rows{display:flex;flex-direction:column}
+.objkpi-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:10px 16px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.objkpi-row:first-child{border-top:0;padding-top:4px}
+.objkpi-kpis{display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.opill{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:999px;border:1.5px solid var(--line-mid);background:none;color:var(--text2);font-family:Roboto,system-ui,sans-serif;font-weight:600;font-size:13px;padding:0 28px;min-height:38px;white-space:nowrap;cursor:pointer;justify-self:start}
+.objpill{min-height:44px;font-size:14px;font-weight:700;padding:0 30px}
+.opill.on{border-width:2px;border-color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 24%,transparent);color:var(--text);padding-left:27px;padding-right:27px}
+.objpill.on{padding-left:29px;padding-right:29px}
+.opill .tick{position:absolute;left:10px;top:50%;margin-top:-7px;color:var(--accent-ink);visibility:hidden}
+.objpill .tick{left:11px}
+.opill.on .tick{visibility:visible}
+.opill:disabled{opacity:.42;border-style:dashed;pointer-events:none}
+.opill:not(:disabled):not(.on):hover{border-color:var(--accent-ink);color:var(--text)}
+.opill:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
+.objkpi-hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+.brief-goals .objkpi-hint{min-height:0;display:block}
+@media(max-width:700px){.objkpi-row{grid-template-columns:minmax(0,1fr)}.kpipill{min-height:44px}.objkpi-kpis{gap:8px}}
+@container brief-layout (max-width:45em){.objkpi-row{grid-template-columns:minmax(0,1fr)}}
