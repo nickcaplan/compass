@@ -13,30 +13,42 @@
 .sp-context dt { font-size:12px; color:var(--muted); }
 .sp-context dd { margin:2px 0 0; font-size:15px; color:var(--text); }
 .sp-context-note { margin:0; padding-top:12px; border-top:1px solid var(--line-strong); font-size:12px; color:var(--muted); }
-.sp-note, .sp-review, .sp-option>p { font-size:13px; color:var(--text2); }
+.sp-note, .sp-review, .sp-option p { font-size:13px; color:var(--text2); }
 .sp-market { margin-top:28px; padding-top:24px; border-top:1px solid var(--line-strong); }
 .sp-market>header p { color:var(--muted); font-size:13px; }
-.sp-tactic { margin-top:28px; }
-.sp-tactic h4 { font-size:22px; margin:0 0 8px; }
-.sp-tactic>p { font-size:14px; color:var(--text2); margin:0 0 16px; }
-.sp-options { display:grid; grid-template-columns:1fr; gap:16px; align-items:stretch; }
-.sp-option { min-width:0; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--card); display:flex; flex-direction:column; }
-.sp-option h5 { font-size:18px; line-height:1.4; margin:8px 0; }
-.sp-option .sp-publisher { font-weight:650; color:var(--text); }
-.sp-option dl { display:grid; gap:14px; margin:20px 0; flex:1; }
-.sp-option dt { font-size:12px; color:var(--muted); }
-.sp-option dd { font-size:18px; font-weight:650; margin:4px 0 0; }
-.sp-option details { border-top:1px solid var(--line); padding-top:8px; font-size:13px; color:var(--text2); margin-top:auto; }
-.sp-option summary { display:list-item; min-height:44px; align-content:center; cursor:pointer; color:var(--text); }
 .sp-results a { color:var(--accent-ink); }
 .sp-results :is(a,summary):focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
 .sp-results :is(h3,h4,h5,p,dd) { overflow-wrap:normal; word-break:normal; }
 .sp-review { border-left:4px solid #c26a30; }
-@media(min-width:700px) { .sp-options { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media(max-width:600px) { .sp-option { padding:14px; } }
-.sp-option>.sp-badge { display:block; margin:0 0 8px; font-size:15px; font-weight:700; color:var(--accent-ink); }
+.sp-option .sp-badge { display:block; margin:0 0 2px; font-size:15px; font-weight:700; color:var(--accent-ink); }
 .sp-selected { border-color:var(--accent); }
 .sp-total { font-size:15px; margin:16px 0 0; }
 .sp-alts { margin-top:12px; }
 .sp-alts>summary { cursor:pointer; font-size:14px; padding:8px 0; }
 .sp-alts .sp-options { margin-top:12px; }
+
+/* Compact tactic-led rows (Ben, 27 Nov brief section 2): one row per option, stronger divider between tactics. */
+.sp-tactic { margin-top:20px; padding-top:12px; border-top:3px solid var(--muted); }
+.sp-tactic h4 { font-size:20px; margin:0 0 4px; }
+.sp-tactic>p { font-size:13px; color:var(--text2); margin:0 0 12px; }
+.sp-options { display:grid; grid-template-columns:1fr; gap:0; }
+.sp-option { min-width:0; padding:8px 12px; border:1px solid var(--line); border-top-width:0; background:var(--card); display:grid; grid-template-columns:1fr; gap:6px 16px; align-items:start; }
+.sp-options>.sp-option:first-child { border-top-width:1px; border-radius:10px 10px 0 0; }
+.sp-options>.sp-option:last-child { border-radius:0 0 10px 10px; }
+.sp-options>.sp-option:only-child { border-radius:10px; }
+.sp-option h5 { font-size:15px; line-height:1.35; margin:0; font-weight:600; }
+.sp-option .sp-id p { margin:0; line-height:1.4; }
+.sp-option .sp-publisher { font-weight:650; color:var(--text); font-size:14px; }
+.sp-option dl { display:flex; flex-wrap:wrap; gap:6px 20px; margin:0; }
+.sp-option dt { font-size:11px; color:var(--muted); }
+.sp-option dd { font-size:15px; font-weight:650; margin:1px 0 0; white-space:nowrap; }
+.sp-option details { grid-column:1 / -1; border-top:1px solid var(--line); padding-top:2px; font-size:13px; color:var(--text2); }
+.sp-option summary { display:list-item; cursor:pointer; color:var(--text); font-size:12px; padding:4px 0; }
+@media (pointer:coarse) { .sp-option summary { min-height:44px; align-content:center; } }
+@media(min-width:700px) { .sp-option { grid-template-columns:minmax(0,1fr) auto; } }
+/* Priority 1 rows: light grey with dark text in both themes (Ben, section 2). */
+.sp-option.sp-p1 { background:#e6e6ea; border-color:#c4c4cc; }
+.sp-option.sp-p1 :is(p,h5,dt,dd,summary,details,.sp-badge,.sp-publisher) { color:#1a1a1f; }
+.sp-option.sp-p1 details { border-top-color:#c4c4cc; }
+.sp-selected { border-color:var(--accent); }
+.sp-mock { margin:8px 0; padding:8px 12px; border:1px dashed var(--line-strong); border-radius:10px; font-size:13px; color:var(--text2); }
