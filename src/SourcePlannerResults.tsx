@@ -17,13 +17,13 @@ const calcText=(row:{calc_basis:string;raw:Record<string,string|number>})=>row.r
 
 
 function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:()=>void;selectLabel?:string}) {
- return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}`}>
+ return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}${onSelect?' sp-selectable':''}`}>
   <div className="sp-id">
    {recommended&&<p className="sp-badge">{badge??'Recommended option'}</p>}
    <p className="sp-publisher">{row.publisher}{!recommended&&badge&&<span className="sp-tag"> · {badge}</span>}</p><h5>{row.product}</h5><p>{[row.raw.Publication,row.placement].filter(Boolean).join(' · ')}</p>
   </div>
   <dl><div><dt>Delivery</dt><dd>{number(row.expected_result)} {row.forecast_unit}</dd></div><div><dt>Cost · USD</dt><dd>{usd(row.estimated_source_cost)}</dd></div><div><dt>KPI</dt><dd>{row.primary_kpi}{['CTR','VTR'].includes(row.primary_kpi)?` · ${number((row.raw['KPI Assumption'] as number)*100)}%`:''}</dd></div></dl>
-  {onSelect&&<button type="button" className="sp-select" onClick={onSelect} aria-label={`${selectLabel??'Select this option'}: ${row.publisher}, ${row.product}${tactic?`, for ${tactic}`:''}`}>{selectLabel??'Select this option'}</button>}
+  {onSelect&&<button type="button" className="sp-select" onClick={onSelect} aria-label={`${selectLabel??'Select'}: ${row.publisher}, ${row.product}${tactic?`, for ${tactic}`:''}`}>{selectLabel??'Select'}</button>}
   <details><summary>Source and assumptions</summary><p>Whole source package · {row.raw['Buying Model']} · source volume {number(row.raw['Forecast Base Volume'] as number)}.</p><p>{calcText(row)}</p><p>Priority {row.priority} of 5 (source mock score). Source audience: {row.source_audiences.join(', ')}.</p><p>Workbook row {row.source_excel_row} · {row.id} · {row.raw['Source File']} · page {row.source_page}</p></details>
  </article>;
 }
@@ -56,7 +56,7 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
     <table><thead><tr><th scope="col">Recommended channel</th><th scope="col">Rationale</th></tr></thead>
      <tbody>{result.groups.map(g=><tr key={g.tactic}><th scope="row">{g.tactic}</th><td>{g.selected.why_tactic||g.description}</td></tr>)}</tbody></table>
    </section>}
-   {groups.map(g=><section className="sp-tactic" key={g.tactic}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Return to the recommended option':'Select this option'} onSelect={()=>setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}/>})}</div></details>}</section>)}
+   {groups.map(g=><section className="sp-tactic" key={g.tactic}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={()=>setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}/>})}</div></details>}</section>)}
   </section>})}
  </section>;
 }

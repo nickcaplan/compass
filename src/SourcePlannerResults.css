@@ -88,4 +88,4 @@
 .sp-tag { font-weight:600; color:var(--accent-ink); }
 .sp-option.sp-p1 .sp-tag { color:#1a1a1f; }
 @media (pointer:coarse) { .sp-select { min-height:44px; } }
-@media(min-width:700px) { .sp-select { grid-column:1; } }
+@media(min-width:700px) { .sp-option.sp-selectable { grid-template-columns:minmax(0,1fr) auto auto; } .sp-select { grid-column:3; grid-row:1; align-self:center; margin:0; } }
