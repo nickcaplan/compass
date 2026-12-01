@@ -32,7 +32,7 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
  return <section className="sp-results" aria-label="Source options">
   <section className="sp-context" aria-label="Your submitted brief">
-   <h3><span className="sp-context-label">Your brief</span>{brief.name || 'Untitled campaign'}</h3>
+   <h3><span className="sp-context-label">Your brief</span>{" "}{brief.name || 'Untitled campaign'}</h3>
    <dl>
     <div className="sp-ctx-wide"><dt>Objective and KPI</dt><dd>{objectives.length===0?'-':<ul className="sp-ctx-pairs">{objectives.map(o=>{const kpis=o.kpis.filter(k=>brief.kpis.includes(k));return <li key={o.id}><b>{o.label}</b>{': '}{kpis.length?kpis.join(', '):'-'}</li>;})}</ul>}</dd></div>
     <div><dt>Market</dt><dd>{marketLabels(brief.markets)||'Not specified'}</dd></div>
