@@ -4,6 +4,7 @@ import inventory from './inventory.mock.json';
 import {selectSourceOptions} from './plannerSourceOptions';
 import type {SourceOption} from './plannerSourceOptions';
 import './SourcePlannerResults.css';
+const listAnd=(a:readonly string[])=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a[a.length-1]}`;
 const number=(n:number)=>n.toLocaleString('en-GB',{maximumFractionDigits:2});
 const basisText:Record<string,string>={
  volume:'Delivery is the package volume.',
@@ -49,6 +50,11 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
    <p className="sp-note">Each market is separate. Market versions are not additional unique packages and cannot be combined into an allocated plan. All costs are in US dollars. One option per tactic is recommended: priority 1 first, then lowest cost.</p>
    {!result.selectedCount&&<div className="sp-empty"><h4>No source options match this brief</h4><p>Try another KPI or audience. This is a data limitation, not proof that no publishers exist. No other market or objective has been substituted.</p></div>}
    {result.selectedCount>0&&<p className="sp-total"><strong>Recommended options total {usd(result.selectedCost)}</strong> across {result.selectedCount} {result.selectedCount===1?"tactic":"tactics"}. Alternatives are not counted.</p>}
+   {result.selectedCount>0&&<section className="sp-channels" aria-label={`${m.label} recommended channels`}>
+    <p><strong>Recommended channels:</strong> {listAnd(result.groups.map(g=>g.tactic))}.</p>
+    <table><thead><tr><th scope="col">Recommended channel</th><th scope="col">Rationale</th></tr></thead>
+     <tbody>{result.groups.map(g=><tr key={g.tactic}><th scope="row">{g.tactic}</th><td>{g.selected.why_tactic||g.description}</td></tr>)}</tbody></table>
+   </section>}
    {result.groups.map(g=><section className="sp-tactic" key={g.tactic}><h4>{g.tactic}</h4><p>{g.description}</p><div className="sp-options"><OptionCard row={g.selected} recommended/></div>{g.alternatives.length>0&&<details className="sp-alts"><summary>{g.alternatives.length} alternative{g.alternatives.length===1?'':'s'}</summary><div className="sp-options">{g.alternatives.map(a=><OptionCard key={a.id} row={a}/>)}</div></details>}</section>)}
   </section>})}
  </section>;

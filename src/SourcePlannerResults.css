@@ -52,3 +52,11 @@
 .sp-option.sp-p1 details { border-top-color:#c4c4cc; }
 .sp-selected { border-color:var(--accent); }
 .sp-mock { margin:8px 0; padding:8px 12px; border:1px dashed var(--line-strong); border-radius:10px; font-size:13px; color:var(--text2); }
+/* Recommended channels and rationale (Ben, 27 Nov brief section 3): one line per selected tactic. */
+.sp-channels { margin:12px 0 0; }
+.sp-channels>p { margin:0 0 8px; font-size:15px; }
+.sp-channels table { width:100%; border-collapse:collapse; font-size:13px; }
+.sp-channels th, .sp-channels td { text-align:left; vertical-align:top; padding:6px 10px; border-top:1px solid var(--line); line-height:1.45; }
+.sp-channels thead th { font-size:11px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; border-top:0; padding-top:0; }
+.sp-channels tbody th { font-weight:650; color:var(--text); width:34%; }
+.sp-channels td { color:var(--text2); }
