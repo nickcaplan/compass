@@ -74,7 +74,7 @@
 .sp-note { margin:6px 0 0; font-size:12px; }
 .sp-channels { margin-top:8px; }
 .sp-tactic { margin-top:14px; padding-top:8px; }
-.sp-tactic h4 { font-size:17px; margin:0 0 6px; }
+.sp-tactic h4 { font-size:17px; margin:0 0 12px; }
 .sp-context dl { grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); }
 .sp-context .sp-ctx-wide { grid-column:auto; }
 @media (max-width:699px) { .sp-context .sp-ctx-wide { grid-column:1 / -1; } }

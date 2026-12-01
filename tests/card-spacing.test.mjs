@@ -22,7 +22,7 @@ test('each tactic keeps a clear gap above the recommended card and under it befo
   await p.locator('button.gen').click();await p.waitForSelector('.sp-tactic .sp-option');
   if(zoom>1)await p.evaluate(z=>{document.documentElement.style.fontSize=`${16*z}px`},zoom);
   const gaps=await p.evaluate(()=>[...document.querySelectorAll('.sp-tactic')].map(t=>{
-   const desc=t.querySelector(':scope>p').getBoundingClientRect(),card=t.querySelector('.sp-options .sp-option').getBoundingClientRect(),alts=t.querySelector('.sp-alts'),badge=t.querySelector('.sp-badge');
+   const desc=t.querySelector('h4').getBoundingClientRect(),card=t.querySelector('.sp-options .sp-option').getBoundingClientRect(),alts=t.querySelector('.sp-alts'),badge=t.querySelector('.sp-badge');
    return {above:card.top-desc.bottom,below:alts?alts.getBoundingClientRect().top-card.bottom:99,badgePx:parseFloat(getComputedStyle(badge).fontSize),weight:parseInt(getComputedStyle(badge).fontWeight)};
   }));
   assert.ok(gaps.length>0);
