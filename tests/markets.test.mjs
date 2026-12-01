@@ -11,7 +11,10 @@ test('market options preserve shared pill styling and multi-selection without re
  browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH??(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':'/usr/bin/google-chrome'),headless:true});
  for(const width of[320,390,768,1440]){
  const p=await browser.newPage();await p.setViewport({width,height:900});await seedPlannerFixture(p);await p.goto(url);await p.waitForSelector('[aria-labelledby=g-market]');
- assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.textContent)),['North America','UK','France','Germany']);
+ assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.textContent)),['North America','UK','France','Germany','Global','Asia','Africa','South America','China']);
+ assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button:disabled',bs=>bs.map(b=>b.textContent)),['Asia','Africa','South America','China']);
+ assert.equal(await p.$eval('#market-inactive-note',e=>e.textContent),'Asia, Africa, South America and China are not available yet.');
+ {const gap=await p.evaluate(()=>{const n=document.querySelector('#market-inactive-note').getBoundingClientRect();return n.top-Math.max(...[...document.querySelectorAll('[aria-labelledby=g-market] button')].map(b=>b.getBoundingClientRect().bottom))});assert.ok(gap>=8&&gap<=12,`note sits 8 to 12px below the last market pill row, got ${gap}`)}
  assert.equal(await p.$$eval('[aria-labelledby=g-market] [aria-pressed=true]',bs=>bs.length),0,'new unsaved brief still requires a market');
  assert.equal(await p.$eval('.gen',e=>e.disabled),true);
  if(width>=1200){
@@ -21,7 +24,7 @@ test('market options preserve shared pill styling and multi-selection without re
         assert.deepEqual(await p.$$eval('.brief-timing .planning-step label',es=>es.map(e=>e.textContent)),['Budget','Duration','Campaign dates','What this means']);
  }else assert.equal(await p.$$eval('.planning-step label',es=>es.map(e=>e.textContent).slice(1,4).join(',')),'Market,Objective and KPI,Audience');
  await p.locator('[aria-labelledby=g-market] button').click();await p.focus('[aria-labelledby=g-market] button:nth-child(2)');await p.keyboard.press('Space');
- assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['true','true','false','false']);
+ assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['true','true','false','false','false',null,null,null,null]);
  assert.equal(await p.$('#market-hint'),null);
  assert.equal(await p.$eval('[aria-labelledby=g-market]',e=>e.hasAttribute('aria-describedby')),false);
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -32,7 +35,7 @@ test('market options preserve shared pill styling and multi-selection without re
   await p.locator('[aria-labelledby=g-market] button').click();await click('Fill it in for me');await p.waitForSelector('[role=alertdialog]');await p.keyboard.press('Escape');await p.waitForSelector('[role=alertdialog]',{hidden:true});assert.equal(await p.$eval('[aria-labelledby=g-market] button',e=>e.getAttribute('aria-pressed')),'true');
   await click('My plans');await p.waitForSelector('[role=alertdialog]');await p.keyboard.press('Escape');await p.waitForSelector('[role=alertdialog]',{hidden:true});await click('Planner');assert.equal(await p.$eval('[aria-labelledby=g-market] button',e=>e.getAttribute('aria-pressed')),'true');
   await click('Fill it in for me');await p.waitForSelector('[role=alertdialog]');await click('Replace with example');await p.waitForSelector('.sp-results',{timeout:20000});const sourceText=await p.$eval('.sp-results',e=>e.textContent);
-  assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['false','true','false','false']);
+  assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['false','true','false','false','false',null,null,null,null]);
   await p.locator('[aria-labelledby=g-market] button').click();
   await click('Regenerate my plan');await p.waitForFunction(text=>document.querySelector('.sp-results')?.textContent!==text,{},sourceText);await p.waitForSelector('.sp-market>header h3',{timeout:20000});
   assert.deepEqual(await p.$$eval('.sp-market>header h3',es=>es.map(e=>e.textContent)),['North America','UK']);
@@ -40,7 +43,7 @@ test('market options preserve shared pill styling and multi-selection without re
   await click('My plans');await p.waitForSelector('[role=alertdialog]');await p.locator('.confirm .btn').click();await p.waitForSelector('.pc-actions');await click('Open plan');await p.waitForSelector('.bsum');assert.match(await p.$eval('.bsum',e=>e.textContent),/Market/);
   // Legacy saved records now receive the chosen UK default, but removing it in Edit still blocks regeneration.
   await p.evaluate(()=>{const plans=JSON.parse(localStorage.getItem('compass-saved-plans'));delete plans[0].brief.markets;localStorage.setItem('compass-saved-plans',JSON.stringify(plans))});
-  await p.reload();await p.waitForSelector('.themebtn');await click('My plans');await p.waitForSelector('.pc-actions');await click('Open plan');await p.waitForSelector('.bsum');assert.match(await p.$eval('.bsum',e=>e.textContent),/MarketUK/);assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('compass-saved-plans'))[0].brief.markets),['uk']);await click('Edit plan');await p.waitForSelector('[aria-labelledby=g-market]');assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['false','true','false','false']);await p.locator('[aria-labelledby=g-market] button:nth-child(2)').click();assert.equal(await p.$eval('.gen',e=>e.disabled),true);await p.locator('[aria-labelledby=g-market] button:nth-child(2)').click();
+  await p.reload();await p.waitForSelector('.themebtn');await click('My plans');await p.waitForSelector('.pc-actions');await click('Open plan');await p.waitForSelector('.bsum');assert.match(await p.$eval('.bsum',e=>e.textContent),/MarketUK/);assert.deepEqual(await p.evaluate(()=>JSON.parse(localStorage.getItem('compass-saved-plans'))[0].brief.markets),['uk']);await click('Edit plan');await p.waitForSelector('[aria-labelledby=g-market]');assert.deepEqual(await p.$$eval('[aria-labelledby=g-market] button',bs=>bs.map(b=>b.getAttribute('aria-pressed'))),['false','true','false','false','false',null,null,null,null]);await p.locator('[aria-labelledby=g-market] button:nth-child(2)').click();assert.equal(await p.$eval('.gen',e=>e.disabled),true);await p.locator('[aria-labelledby=g-market] button:nth-child(2)').click();
  }
  await p.$eval('[aria-labelledby=g-market]',e=>e.scrollIntoView({block:'center'}));if(process.env.SCREENSHOT_DIR)await p.screenshot({path:`${process.env.SCREENSHOT_DIR}/markets-local-${width}.png`});await p.close();
  }

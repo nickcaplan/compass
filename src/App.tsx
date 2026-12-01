@@ -194,6 +194,7 @@ import {
   AUDIENCES,
   EMPTY_BRIEF,
   MARKETS,
+  INACTIVE_MARKETS,
   marketLabels,
 
   OBJECTIVES,
@@ -1905,7 +1906,9 @@ export default function App() {
             <label id="g-market">Market</label>
             <div className="pills" role="group" aria-labelledby="g-market">
               {MARKETS.map(m=><button key={m.id} type="button" className={`pill${brief.markets?.includes(m.id) ? '' : ' off'}`} aria-pressed={brief.markets?.includes(m.id) ?? false} onClick={()=>patch({markets:brief.markets?.includes(m.id) ? brief.markets.filter(id=>id!==m.id) : [...(brief.markets??[]),m.id]})}>{m.label}</button>)}
+              {INACTIVE_MARKETS.map(label=><button key={label} type="button" className="pill off inactive" disabled aria-describedby="market-inactive-note">{label}</button>)}
             </div>
+            <p id="market-inactive-note" className="hint">{INACTIVE_MARKETS.slice(0,-1).join(', ')} and {INACTIVE_MARKETS[INACTIVE_MARKETS.length-1]} are not available yet.</p>
           </div>
 
 

@@ -4,11 +4,14 @@ name: Opt-in preview
 # request gets a preview when someone adds the `preview` label: this workflow
 # mirrors the PR head to preview/pr-<number>, refreshes it while the label
 # stays on, and removes it when the label comes off or the PR closes.
-# Production deploys from main are unaffected.
+# The label alone does nothing: the PR description must also carry a line
+# `Preview requested by Nick: "<his words>", 29 Nov 14:28` (see
+# scripts/preview-word.mjs). Without it the check fails and no preview branch
+# is pushed: previews are opt in, only on his say-so. Production deploys from main are unaffected.
 
 on:
   pull_request:
-    types: [labeled, unlabeled, synchronize, reopened, closed]
+    types: [labeled, unlabeled, synchronize, reopened, closed, edited]
 
 permissions:
   contents: write
@@ -25,6 +28,12 @@ jobs:
         if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+      - name: Require Nick's word for a preview
+        id: word
+        if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/preview-word.mjs
       - name: Publish the PR head as the preview branch
         if: github.event.action != 'closed' && contains(github.event.pull_request.labels.*.name, 'preview')
         run: git push --force origin HEAD:refs/heads/preview/pr-${{ github.event.pull_request.number }}
