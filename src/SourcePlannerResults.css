@@ -80,3 +80,4 @@
 @media (max-width:699px) { .sp-context .sp-ctx-wide { grid-column:1 / -1; } }
 .sp-context dd, .sp-head .sp-total { text-wrap:pretty; }
 .sp-budget { margin:6px 0 0; font-size:14px; }
+.sp-over { padding-left:10px; border-left:4px solid var(--accent-ink); font-weight:700; }
