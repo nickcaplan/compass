@@ -43,7 +43,7 @@ test('market tabs switch one market at a time, and the plan fades until it is re
   await p.$eval('.regen-top',e=>e.click());await p.waitForFunction(()=>!document.querySelector('.sp-stale')&&!document.querySelector('.stale-plan-note')&&document.querySelector('.sp-option'));
   await new Promise(r=>setTimeout(r,500));
   assert.equal(await p.evaluate(()=>document.activeElement?.tagName+'|'+document.activeElement?.textContent),'H2|Your media options','focus moves to the results heading after Regenerate');
-  assert.equal(await p.$('.regen-top'),null);assert.match(await p.$eval('.sp-budget',e=>e.textContent),/75,000/);
+  assert.equal(await p.$('.regen-top'),null);assert.match(await p.$eval('.sp-context',e=>e.textContent),/75,000/);
   await p.close();
  }
  } finally { await browser?.close(); s.kill(); }
