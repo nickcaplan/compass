@@ -17,12 +17,14 @@ const calcText=(row:{calc_basis:string;raw:Record<string,string|number>})=>row.r
 
 
 function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:()=>void;selectLabel?:string}) {
+ const kpiDup=!['CTR','VTR'].includes(row.primary_kpi)&&row.primary_kpi.trim().toLowerCase()===String(row.forecast_unit).trim().toLowerCase();
+ const pub=String(row.raw.Publication??'');
  return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}${onSelect?' sp-selectable':''}`}>
   <div className="sp-id">
    {recommended&&<p className="sp-badge">{badge??'Recommended option'}</p>}
-   <p className="sp-publisher">{row.publisher}{!recommended&&badge&&<span className="sp-tag"> · {badge}</span>}</p><h5 tabIndex={recommended?-1:undefined}>{row.product}</h5><p>{[row.raw.Publication,row.placement].filter(Boolean).join(' · ')}</p>
+   <p className="sp-publisher">{row.publisher}{!recommended&&badge&&<span className="sp-tag"> · {badge}</span>}</p><h5 tabIndex={recommended?-1:undefined}>{row.product}</h5><p>{[pub.trim().toLowerCase()===row.publisher.trim().toLowerCase()?'':pub,row.placement].filter(Boolean).join(' · ')}</p>
   </div>
-  <dl><div><dt>Delivery</dt><dd>{number(row.expected_result)} {row.forecast_unit}</dd></div><div><dt>Cost · USD</dt><dd>{usd(row.estimated_source_cost)}</dd></div><div><dt>KPI</dt><dd>{row.primary_kpi}{['CTR','VTR'].includes(row.primary_kpi)?` · ${number((row.raw['KPI Assumption'] as number)*100)}%`:''}</dd></div></dl>
+  <dl><div><dt>Delivery</dt><dd>{number(row.expected_result)} {row.forecast_unit}</dd></div><div><dt>Cost · USD</dt><dd>{usd(row.estimated_source_cost)}</dd></div>{!kpiDup&&<div><dt>KPI</dt><dd>{row.primary_kpi}{['CTR','VTR'].includes(row.primary_kpi)?` · ${number((row.raw['KPI Assumption'] as number)*100)}%`:''}</dd></div>}</dl>
   {onSelect&&<button type="button" className="sp-select" onClick={onSelect} aria-label={`${selectLabel??'Select'}: ${row.publisher}, ${row.product}${tactic?`, for ${tactic}`:''}`}>{selectLabel??'Select'}</button>}
   <details><summary>Source and assumptions</summary><p>Whole source package · {row.raw['Buying Model']} · source volume {number(row.raw['Forecast Base Volume'] as number)}.</p><p>{calcText(row)}</p><p>Priority {row.priority} of 5 (source mock score). Source audience: {row.source_audiences.join(', ')}.</p><p>Workbook row {row.source_excel_row} · {row.id} · {row.raw['Source File']} · page {row.source_page}</p></details>
  </article>;
