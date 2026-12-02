@@ -702,6 +702,7 @@ export default function App() {
   const [brief, setBrief] = useState<Brief>(freshBrief);
   const editBaseline = useRef<Brief | null>(null);
   const [submittedBrief, setSubmittedBrief] = useState<Brief | null>(null);
+  const [planRun, setPlanRun] = useState(0);
   const [budgetText, setBudgetText] = useState('');
   const [stage, setStage] = useState<Stage>('empty');
   const [ticks, setTicks] = useState(0);
@@ -1201,6 +1202,14 @@ export default function App() {
   ].filter((answer): answer is string => Boolean(answer)) : [];
   const legacyNameUnchanged = editingSaved && brief.name === editBaseline.current?.name && brief.name.length > 80;
   const nameTooLong = brief.name.length > 80 && !legacyNameUnchanged;
+  // The results follow the brief live: once the brief is complete enough to
+  // generate, every edit (objective, KPI, market, audience, budget, dates)
+  // updates the options and totals straight away. Only an incomplete or
+  // invalid brief keeps the last results faded until it is fixed. Saved plans
+  // ignore KPI-only differences, as before: older plans kept hand-picked KPIs.
+  const liveEdit = stage === 'plan' && submittedBrief !== null && !savedBriefReadOnly && count >= 6 && !nameTooLong
+    && (briefValues(brief) !== briefValues(submittedBrief) || (savedEntry === null && JSON.stringify(brief.kpis) !== JSON.stringify(submittedBrief.kpis)));
+  useLayoutEffect(() => { if (liveEdit) setSubmittedBrief(brief); }, [liveEdit, brief]);
 
   useEffect(() => {
     if (stage === 'empty' || stage === 'filling') {
@@ -1395,6 +1404,7 @@ export default function App() {
     if (count < 6) return;
     clearCue();
     setSubmittedBrief(brief);
+    setPlanRun(n => n + 1);
     setHasGenerated(true);
     setStage('generating');
   }
@@ -2411,11 +2421,10 @@ export default function App() {
               </div>
               {editsNotGenerated && (
                 <div className="stale-bar">
-                  <p className="stale-plan-note" role="status">{editingSaved ? 'Your brief has changed. These figures are from your previous plan. Regenerate your plan to include your latest changes before saving.' : 'Your brief has changed. These source options are from your previous brief. Generate again to include your latest changes.'}</p>
-                  <button type="button" className="regen-top" onClick={() => { focusPlanHeading.current = true; generate(); }} disabled={count < 6 || nameTooLong}>Regenerate my plan <span aria-hidden="true">&rarr;</span></button>
+                  <p className="stale-plan-note" role="status">{editingSaved ? 'Your brief is incomplete, so these figures are from your last complete brief. Finish the brief and they update before you can save.' : 'Your brief is incomplete, so these source options are from your last complete brief. Finish the brief and they update.'}</p>
                 </div>
               )}
-              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief}/></Suspense></div>
+              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults key={planRun} brief={viewBrief}/></Suspense></div>
               <div className="cta">
                 <div>
                   <b>A Hybrid House specialist can pick it up from here.</b>

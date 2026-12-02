@@ -12,7 +12,7 @@ async function open(browser,url,w,markets){
  await p.locator('button.gen').click();await p.waitForSelector('.sp-option');return p;
 }
 const visible=p=>p.$$eval('.sp-market',els=>els.filter(e=>!e.hidden&&e.offsetParent!==null).map(e=>e.querySelector('h3').textContent));
-test('market tabs switch one market at a time, and the plan fades until it is regenerated',{timeout:150000},async()=>{
+test('market tabs switch one market at a time, and results follow the brief live',{timeout:150000},async()=>{
  const s=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','0'],{stdio:['ignore','pipe','pipe'],env:{...process.env,NO_COLOR:'1',FORCE_COLOR:'0'}});let browser;
  try{
  const url=await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Server timeout')),10000);let out='';s.stdout.on('data',d=>{out+=d;const m=out.match(/http:\/\/127\.0\.0\.1:\d+\//);if(m){clearTimeout(t);resolve(m[0])}})});
@@ -33,17 +33,33 @@ test('market tabs switch one market at a time, and the plan fades until it is re
   await p.focus('[role=tab][aria-selected=true]');await p.keyboard.press('ArrowRight');
   assert.notEqual((await visible(p))[0],second[0]);assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('role')),'tab');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${w}px: no sideways page scroll`);
-  // stale plan: edit the brief, plan fades and switches off, regenerate button appears
+  // live: a complete brief updates the results straight away, no Regenerate and no fade
   assert.equal(await p.$('.sp-stale'),null);assert.equal(await p.$('.regen-top'),null);
-  await p.locator('#f-budget').fill('75000');await p.waitForSelector('.stale-plan-note');
+  await p.locator('#f-budget').fill('75000');await p.waitForFunction(()=>/75,000/.test(document.querySelector('.sp-context')?.textContent||''));
+  assert.equal(await p.$('.sp-stale'),null,'no fade for a complete brief');assert.equal(await p.$('.stale-plan-note'),null);
+  const before=await p.evaluate(()=>[...document.querySelectorAll('.sp-market:not([hidden]) .sp-total')].map(e=>e.textContent).join('|'));
+  // adding an objective and its KPI changes the tactics and the total with no Regenerate
+  await p.evaluate(()=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='Awareness').click());
+  await p.evaluate(()=>{const r=[...document.querySelectorAll('.objkpi-row')].find(x=>/Awareness/.test(x.innerText));[...r.querySelectorAll('.kpipill')].find(b=>b.textContent.trim()==='Reach').click()});
+  await p.waitForFunction(b=>[...document.querySelectorAll('.sp-market:not([hidden]) .sp-total')].map(e=>e.textContent).join('|')!==b,{},before);
+  assert.equal(await p.$('.sp-stale'),null);assert.match(await p.$eval('.sp-context',e=>e.textContent),/Awareness/);
+  // a pick survives edits that keep its tactic, and is cleared when its market or tactic goes away
+  await p.evaluate(()=>{const m=document.querySelector('.sp-market:not([hidden])');m.querySelector('.sp-alts').open=true;[...m.querySelectorAll('.sp-select')].find(b=>b.textContent.trim()==='Select').click()});
+  assert.equal(await p.$$eval('.sp-market:not([hidden]) .sp-selected .sp-badge, .sp-market:not([hidden]) .sp-selected',els=>els.some(e=>/Selected option/.test(e.textContent))),true,'pick made');
+  await p.locator('#f-budget').fill('80000');await p.waitForFunction(()=>/80,000/.test(document.querySelector('.sp-context')?.textContent||''));
+  assert.equal(await p.$$eval('.sp-market:not([hidden]) .sp-selected',els=>els.some(e=>/Selected option/.test(e.textContent))),true,'pick survives a budget edit');
+  const tabLabel=await p.$eval('.sp-market:not([hidden]) h3',e=>e.textContent);
+  const toggleMarket=()=>p.evaluate(l=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===l&&!e.closest('.sp-results')).click(),tabLabel);
+  await toggleMarket();await new Promise(r=>setTimeout(r,300));await toggleMarket();await new Promise(r=>setTimeout(r,300));
+  assert.equal(await p.$$eval('.sp-market .sp-selected',els=>els.some(e=>/Selected option/.test(e.textContent))),false,'pick is cleared once its market was removed');
+  await p.locator('#f-budget').fill('75000');await p.waitForFunction(()=>/75,000/.test(document.querySelector('.sp-context')?.textContent||''));
+  // an incomplete brief keeps the last results, faded, with a note and no button
+  await p.evaluate(()=>{const e=document.querySelectorAll('input[type=date]')[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'');e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForSelector('.stale-plan-note');
   assert.equal(await p.$eval('.sp-stale',e=>e.hasAttribute('inert')),true,'stale plan is inert');
   assert.ok(Number(await p.$eval('.sp-stale',e=>getComputedStyle(e).opacity))<0.6,'stale plan is faded');
-  assert.equal(await p.$eval('.regen-top',e=>!e.disabled&&e.offsetParent!==null),true);
   assert.equal(await p.$eval('.stale-plan-note',e=>getComputedStyle(e).opacity),'1','note stays at full strength');
-  await p.$eval('.regen-top',e=>e.click());await p.waitForFunction(()=>!document.querySelector('.sp-stale')&&!document.querySelector('.stale-plan-note')&&document.querySelector('.sp-option'));
-  await new Promise(r=>setTimeout(r,500));
-  assert.equal(await p.evaluate(()=>document.activeElement?.tagName+'|'+document.activeElement?.textContent),'H2|Your media options','focus moves to the results heading after Regenerate');
-  assert.equal(await p.$('.regen-top'),null);assert.match(await p.$eval('.sp-context',e=>e.textContent),/75,000/);
+  assert.equal(await p.$('.regen-top'),null);
+  await p.evaluate(()=>{const e=document.querySelectorAll('input[type=date]')[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'2027-03-31');e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>!document.querySelector('.sp-stale')&&!document.querySelector('.stale-plan-note'));
   await p.close();
  }
  } finally { await browser?.close(); s.kill(); }

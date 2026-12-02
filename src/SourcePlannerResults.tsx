@@ -36,10 +36,11 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
  const [tabId,setTabId]=useState<string|null>(null);
  const focusKey=useRef<string|null>(null);
  useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus()}},[choice]);
- useEffect(()=>{setChoice({});setTabId(null)},[brief]);
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
  const views=markets.map(m=>{const result=selectSourceOptions(inventory.records,{market:m.label,objectives:objectives.map(o=>({label:o.label,kpis:o.kpis})),kpis:brief.kpis,audiences:brief.audiences,kpiRowValues:KPI_ROW_VALUES});const groups=result.groups.map(g=>{const all=[g.selected,...g.alternatives];const key=`${m.id}|${g.tactic}`;const chosen=all.find(o=>o.id===choice[key])??g.selected;return {...g,key,chosen,changed:chosen!==g.selected,others:all.filter(o=>o!==chosen)}});const cost=groups.reduce((sum,g)=>sum+g.chosen.estimated_source_cost,0);const word=groups.some(g=>g.changed)?'Selected':'Recommended'; return {m,result,groups,cost,word}});
+ const offeredKeys=views.flatMap(v=>v.groups.map(g=>g.key)).join('\n');
+ useEffect(()=>{const offered=new Set(offeredKeys.split('\n'));setChoice(c=>{const keep=Object.entries(c).filter(([k])=>offered.has(k));return keep.length===Object.keys(c).length?c:Object.fromEntries(keep)})},[offeredKeys]);
  const activeId=markets.some(m=>m.id===tabId)?tabId:markets[0]?.id;
  function onTabKey(e:React.KeyboardEvent){const i=markets.findIndex(m=>m.id===activeId);let n=i;if(e.key==='ArrowRight')n=(i+1)%markets.length;else if(e.key==='ArrowLeft')n=(i-1+markets.length)%markets.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=markets.length-1;else return;e.preventDefault();setTabId(markets[n].id);requestAnimationFrame(()=>document.getElementById(`sp-tab-${markets[n].id}`)?.focus())}
  return <section className="sp-results" aria-label="Source options">
