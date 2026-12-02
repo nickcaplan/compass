@@ -1,3 +1,4 @@
+import {useState,useEffect,useRef} from 'react';
 import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd, formatDate, marketLabels, campaignWeeks, weeksLabel} from './data';
 import type {Brief} from './data';
 import inventory from './inventory.mock.json';
@@ -15,19 +16,24 @@ const basisText:Record<string,string>={
 const calcText=(row:{calc_basis:string;raw:Record<string,string|number>})=>row.raw['Buying Model']==='CPM'?'Cost = volume ÷ 1,000 × CPM rate. Delivery is the volume (5,000 if the source has none).':basisText[row.calc_basis]||'';
 
 
-function OptionCard({row,recommended}:{row:SourceOption;recommended?:boolean}) {
- return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}`}>
+function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:()=>void;selectLabel?:string}) {
+ return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}${onSelect?' sp-selectable':''}`}>
   <div className="sp-id">
-   {recommended&&<p className="sp-badge">Recommended option</p>}
-   <p className="sp-publisher">{row.publisher}</p><h5>{row.product}</h5><p>{[row.raw.Publication,row.placement].filter(Boolean).join(' · ')}</p>
+   {recommended&&<p className="sp-badge">{badge??'Recommended option'}</p>}
+   <p className="sp-publisher">{row.publisher}{!recommended&&badge&&<span className="sp-tag"> · {badge}</span>}</p><h5 tabIndex={recommended?-1:undefined}>{row.product}</h5><p>{[row.raw.Publication,row.placement].filter(Boolean).join(' · ')}</p>
   </div>
   <dl><div><dt>Delivery</dt><dd>{number(row.expected_result)} {row.forecast_unit}</dd></div><div><dt>Cost · USD</dt><dd>{usd(row.estimated_source_cost)}</dd></div><div><dt>KPI</dt><dd>{row.primary_kpi}{['CTR','VTR'].includes(row.primary_kpi)?` · ${number((row.raw['KPI Assumption'] as number)*100)}%`:''}</dd></div></dl>
+  {onSelect&&<button type="button" className="sp-select" onClick={onSelect} aria-label={`${selectLabel??'Select'}: ${row.publisher}, ${row.product}${tactic?`, for ${tactic}`:''}`}>{selectLabel??'Select'}</button>}
   <details><summary>Source and assumptions</summary><p>Whole source package · {row.raw['Buying Model']} · source volume {number(row.raw['Forecast Base Volume'] as number)}.</p><p>{calcText(row)}</p><p>Priority {row.priority} of 5 (source mock score). Source audience: {row.source_audiences.join(', ')}.</p><p>Workbook row {row.source_excel_row} · {row.id} · {row.raw['Source File']} · page {row.source_page}</p></details>
  </article>;
 }
 
 /** Source inspection only. Never construct a legacy allocated Plan from these rows. */
 export default function SourcePlannerResults({brief}:{brief:Brief}) {
+ const [choice,setChoice]=useState<Record<string,string>>({});
+ const focusKey=useRef<string|null>(null);
+ useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus()}},[choice]);
+ useEffect(()=>{setChoice({})},[brief]);
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
  return <section className="sp-results" aria-label="Source options">
@@ -42,8 +48,8 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
    </dl>
   </section>
   {markets.length===0&&<p role="status">Choose a market in your brief. No substitute market has been used.</p>}
-  {markets.map(m=>{const result=selectSourceOptions(inventory.records,{market:m.label,objectives:objectives.map(o=>({label:o.label,kpis:o.kpis})),kpis:brief.kpis,audiences:brief.audiences,kpiRowValues:KPI_ROW_VALUES});return <section className="sp-market" key={m.id} aria-label={`${m.label} source options`}>
-   <header><div className="sp-head"><h3>{m.label}</h3>{result.selectedCount>0&&<p className="sp-total"><strong>Recommended options total {usd(result.selectedCost)}</strong> across {result.selectedCount} {result.selectedCount===1?"tactic":"tactics"}</p>}</div><p>{objectives.map(o=>o.label).join(' + ')} · {result.selectedCount} recommended, one per tactic · {result.matchCount-result.selectedCount} alternatives · USD</p></header>
+  {markets.map(m=>{const result=selectSourceOptions(inventory.records,{market:m.label,objectives:objectives.map(o=>({label:o.label,kpis:o.kpis})),kpis:brief.kpis,audiences:brief.audiences,kpiRowValues:KPI_ROW_VALUES});const groups=result.groups.map(g=>{const all=[g.selected,...g.alternatives];const key=`${m.id}|${g.tactic}`;const chosen=all.find(o=>o.id===choice[key])??g.selected;return {...g,key,chosen,changed:chosen!==g.selected,others:all.filter(o=>o!==chosen)}});const cost=groups.reduce((sum,g)=>sum+g.chosen.estimated_source_cost,0);const word=groups.some(g=>g.changed)?'Selected':'Recommended';return <section className="sp-market" key={m.id} aria-label={`${m.label} source options`}>
+   <header><div className="sp-head"><h3>{m.label}</h3>{result.selectedCount>0&&<p className="sp-total"><strong>{word} options total {usd(cost)}</strong> across {result.selectedCount} {result.selectedCount===1?"tactic":"tactics"}</p>}</div><p className="sp-sub">{objectives.map(o=>o.label).join(' + ')} · {result.selectedCount} {word==='Selected'?'chosen':'recommended'}, one per tactic · {result.matchCount-result.selectedCount} alternatives · USD</p></header>
    <p className="sp-note">Options suit any of the audiences you chose. Budget and dates are context only. Each market is separate. All costs are in US dollars. One option per tactic is recommended: priority 1 first, then lowest cost. Alternatives are not counted in the total.</p>
    {!result.selectedCount&&<div className="sp-empty"><h4>No source options match this brief</h4><p>Try another KPI or audience. This is a data limitation, not proof that no publishers exist. No other market or objective has been substituted.</p></div>}
    {result.selectedCount>0&&<section className="sp-channels" aria-label={`${m.label} recommended channels`}>
@@ -51,7 +57,7 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
     <table><thead><tr><th scope="col">Recommended channel</th><th scope="col">Rationale</th></tr></thead>
      <tbody>{result.groups.map(g=><tr key={g.tactic}><th scope="row">{g.tactic}</th><td>{g.selected.why_tactic||g.description}</td></tr>)}</tbody></table>
    </section>}
-   {result.groups.map(g=><section className="sp-tactic" key={g.tactic}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.selected} recommended/></div>{g.alternatives.length>0&&<details className="sp-alts"><summary>{g.alternatives.length} alternative{g.alternatives.length===1?'':'s'}</summary><div className="sp-options">{g.alternatives.map(a=><OptionCard key={a.id} row={a}/>)}</div></details>}</section>)}
+   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={()=>{focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}}/>})}</div></details>}</section>)}
   </section>})}
  </section>;
 }
