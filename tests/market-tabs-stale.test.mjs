@@ -17,6 +17,8 @@ test('market tabs switch one market at a time, and the plan fades until it is re
  try{
  const url=await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Server timeout')),10000);let out='';s.stdout.on('data',d=>{out+=d;const m=out.match(/http:\/\/127\.0\.0\.1:\d+\//);if(m){clearTimeout(t);resolve(m[0])}})});
  browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+ // five markets at desktop width: the strip wraps, so no tab is cut off
+ {const p=await open(browser,url,1440,['UK','France','North America','Germany','Global']);assert.equal(await p.$$eval('[role=tab]',e=>e.length),5);assert.equal(await p.$eval('.sp-tabs',e=>e.scrollWidth<=e.clientWidth),true,'no tab is cut off at 1440');await p.close()}
  // one market: no tab strip
  {const p=await open(browser,url,1440,['UK']);assert.equal(await p.$('.sp-tabs'),null);assert.deepEqual(await visible(p),['UK']);await p.close()}
  for(const w of [1440,390]){
@@ -39,6 +41,8 @@ test('market tabs switch one market at a time, and the plan fades until it is re
   assert.equal(await p.$eval('.regen-top',e=>!e.disabled&&e.offsetParent!==null),true);
   assert.equal(await p.$eval('.stale-plan-note',e=>getComputedStyle(e).opacity),'1','note stays at full strength');
   await p.$eval('.regen-top',e=>e.click());await p.waitForFunction(()=>!document.querySelector('.sp-stale')&&!document.querySelector('.stale-plan-note')&&document.querySelector('.sp-option'));
+  await new Promise(r=>setTimeout(r,500));
+  assert.equal(await p.evaluate(()=>document.activeElement?.tagName+'|'+document.activeElement?.textContent),'H2|Your media options','focus moves to the results heading after Regenerate');
   assert.equal(await p.$('.regen-top'),null);assert.match(await p.$eval('.sp-budget',e=>e.textContent),/75,000/);
   await p.close();
  }
