@@ -46,7 +46,7 @@ async function generateExample(page) {
   const text = await page.$eval('.sp-results', e => e.textContent);
   assert.doesNotMatch(text, /Source options\. No allocated plan\./);
   assert.match(text, /Your brief/);
-  assert.match(text, /Dates are context only/);
+  assert.match(text, /Budget and dates are context only/);
 }
 
 async function signInTestUser(page) {
