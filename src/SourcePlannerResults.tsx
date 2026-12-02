@@ -2,7 +2,7 @@ import {useState,useEffect,useRef} from 'react';
 import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd, formatDate, marketLabels, campaignWeeks, weeksLabel} from './data';
 import type {Brief} from './data';
 import inventory from './inventory.mock.json';
-import {selectSourceOptions} from './plannerSourceOptions';
+import {selectSourceOptions,kpiRepeatsDelivery} from './plannerSourceOptions';
 import type {SourceOption} from './plannerSourceOptions';
 import './SourcePlannerResults.css';
 const listAnd=(a:readonly string[])=>a.length<2?a.join(''):`${a.slice(0,-1).join(', ')} and ${a[a.length-1]}`;
@@ -17,7 +17,7 @@ const calcText=(row:{calc_basis:string;raw:Record<string,string|number>})=>row.r
 
 
 function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:()=>void;selectLabel?:string}) {
- const kpiDup=!['CTR','VTR'].includes(row.primary_kpi)&&row.primary_kpi.trim().toLowerCase()===String(row.forecast_unit).trim().toLowerCase();
+ const kpiDup=kpiRepeatsDelivery(row);
  const pub=String(row.raw.Publication??'');
  return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}${onSelect?' sp-selectable':''}`}>
   <div className="sp-id">
