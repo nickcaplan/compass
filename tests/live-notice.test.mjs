@@ -49,6 +49,7 @@ test('live results tell the user when totals change and when a pick is dropped',
   await click(p,'UK');await p.waitForFunction(()=>!document.querySelector('.sp-removed'),{timeout:4000});
   await pick(p);await click(p,'UK');await p.waitForSelector('.sp-removed');
   await p.locator('.sp-removed-x').click();assert.equal(await p.$('.sp-removed'),null);
+  await wait(300);assert.equal(await p.$('.sp-updated'),null,'dismissing the message inside the update window does not bring the updated line back');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll with the message');
   await p.close();
  }

@@ -62,7 +62,7 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
   </section>
   <div className="sp-live" role="status" aria-live="polite">
    {updated&&removed.length===0&&<p className="sp-updated">Updated for your brief</p>}
-   {removed.length>0&&<div className="sp-removed">{removed.map(r=><p key={r.key}>{r.text}</p>)}<button type="button" className="sp-removed-x" onClick={()=>setRemoved([])}>Dismiss</button></div>}
+   {removed.length>0&&<div className="sp-removed">{removed.map(r=><p key={r.key}>{r.text}</p>)}<button type="button" className="sp-removed-x" onClick={()=>{setRemoved([]);setUpdated(false)}}>Dismiss</button></div>}
   </div>
   {markets.length===0&&<p role="status">Choose a market in your brief. No substitute market has been used.</p>}
   {markets.length>1&&<div className="sp-tabs" role="tablist" aria-label="Markets" onKeyDown={onTabKey}>{views.map(v=>{const on=v.m.id===activeId;return <button key={v.m.id} type="button" role="tab" id={`sp-tab-${v.m.id}`} aria-selected={on} aria-controls={`sp-panel-${v.m.id}`} tabIndex={on?0:-1} className="sp-tab" onClick={()=>setTabId(v.m.id)}>{v.m.label}{v.result.selectedCount>0&&<small>{usd(v.cost)}</small>}</button>})}</div>}
