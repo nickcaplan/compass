@@ -71,3 +71,8 @@ export function selectSourceOptions(records: readonly SourceOption[], input: Sel
     recommendationReady: false as const,
   };
 }
+
+/** True when a card's KPI label only repeats its delivery unit (for example 80 registrations, KPI Registrations). CTR and VTR carry a rate, so they never repeat. */
+export function kpiRepeatsDelivery(row: {primary_kpi: string; forecast_unit: string}) {
+  return !['CTR', 'VTR'].includes(row.primary_kpi) && row.primary_kpi.trim().toLowerCase() === String(row.forecast_unit).trim().toLowerCase();
+}
