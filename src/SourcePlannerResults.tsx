@@ -34,12 +34,19 @@ function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:Sou
 export default function SourcePlannerResults({brief}:{brief:Brief}) {
  const [choice,setChoice]=useState<Record<string,string>>({});
  const [tabId,setTabId]=useState<string|null>(null);
+ const [removed,setRemoved]=useState<{key:string;text:string;optId?:string}[]>([]);
+ const [updated,setUpdated]=useState(false);
  const focusKey=useRef<string|null>(null);
+ const lastTotals=useRef<string|null>(null);
  useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus()}},[choice]);
- useEffect(()=>{setChoice({});setTabId(null)},[brief]);
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
  const views=markets.map(m=>{const result=selectSourceOptions(inventory.records,{market:m.label,objectives:objectives.map(o=>({label:o.label,kpis:o.kpis})),kpis:brief.kpis,audiences:brief.audiences,kpiRowValues:KPI_ROW_VALUES});const groups=result.groups.map(g=>{const all=[g.selected,...g.alternatives];const key=`${m.id}|${g.tactic}`;const chosen=all.find(o=>o.id===choice[key])??g.selected;return {...g,key,chosen,changed:chosen!==g.selected,others:all.filter(o=>o!==chosen)}});const cost=groups.reduce((sum,g)=>sum+g.chosen.estimated_source_cost,0);const word=groups.some(g=>g.changed)?'Selected':'Recommended'; return {m,result,groups,cost,word}});
+ const optionsKey=views.flatMap(v=>v.groups.map(g=>g.key+':'+[g.selected,...g.alternatives].map(o=>o.id).join(','))).join('\n');
+ const offeredKeys=views.flatMap(v=>v.groups.map(g=>g.key)).join('\n');
+ useEffect(()=>{const offered=new Set(offeredKeys.split('\n'));const options=new Map(views.flatMap(v=>v.groups.map(g=>[g.key,new Set([g.selected,...g.alternatives].map(o=>o.id))] as const)));const gone:{key:string;text:string;optId?:string}[]=[];for(const [k,id] of Object.entries(choice)){const [mid,...rest]=k.split('|');const tactic=rest.join('|');const label=MARKETS.find(m=>m.id===mid)?.label??mid;if(!offered.has(k))gone.push({key:k,text:markets.some(m=>m.id===mid)?`Your pick for ${tactic} in ${label} was removed because ${tactic} is no longer offered for this brief.`:`Your pick for ${tactic} in ${label} was removed because ${label} is no longer in your brief.`});else if(!options.get(k)?.has(id))gone.push({key:k,optId:id,text:`Your pick for ${tactic} in ${label} was removed because that option no longer matches your brief.`})}const dead=new Set(gone.map(x=>x.key));if(dead.size)setChoice(c=>Object.fromEntries(Object.entries(c).filter(([k])=>!dead.has(k))));const still=(x:{key:string;optId?:string})=>x.optId?!options.get(x.key)?.has(x.optId):!offered.has(x.key);setRemoved(r=>{const keep=r.filter(x=>!dead.has(x.key)&&still(x));return keep.length===r.length&&gone.length===0?r:[...keep,...gone]})},[offeredKeys,optionsKey]);
+ const totalsKey=views.map(v=>v.m.id+':'+v.result.selectedCount+':'+v.groups.reduce((sum,g)=>sum+g.selected.estimated_source_cost,0)).join('|');
+ useEffect(()=>{if(lastTotals.current===null){lastTotals.current=totalsKey;return}if(lastTotals.current===totalsKey)return;lastTotals.current=totalsKey;setUpdated(true);const id=window.setTimeout(()=>setUpdated(false),3600);return()=>window.clearTimeout(id)},[totalsKey]);
  const activeId=markets.some(m=>m.id===tabId)?tabId:markets[0]?.id;
  function onTabKey(e:React.KeyboardEvent){const i=markets.findIndex(m=>m.id===activeId);let n=i;if(e.key==='ArrowRight')n=(i+1)%markets.length;else if(e.key==='ArrowLeft')n=(i-1+markets.length)%markets.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=markets.length-1;else return;e.preventDefault();setTabId(markets[n].id);requestAnimationFrame(()=>document.getElementById(`sp-tab-${markets[n].id}`)?.focus())}
  return <section className="sp-results" aria-label="Source options">
@@ -53,6 +60,10 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
     <div className="sp-ctx-wide"><dt>Dates</dt><dd>{formatDate(brief.start)} to {formatDate(brief.end)}{campaignWeeks(brief.start,brief.end)>0?`, ${weeksLabel(campaignWeeks(brief.start,brief.end))}`:''}</dd></div>
    </dl>
   </section>
+  <div className="sp-live" role="status" aria-live="polite">
+   {updated&&removed.length===0&&<p className="sp-updated">Updated for your brief</p>}
+   {removed.length>0&&<div className="sp-removed">{removed.map(r=><p key={r.key}>{r.text}</p>)}<button type="button" className="sp-removed-x" onClick={()=>{setRemoved([]);setUpdated(false)}}>Dismiss</button></div>}
+  </div>
   {markets.length===0&&<p role="status">Choose a market in your brief. No substitute market has been used.</p>}
   {markets.length>1&&<div className="sp-tabs" role="tablist" aria-label="Markets" onKeyDown={onTabKey}>{views.map(v=>{const on=v.m.id===activeId;return <button key={v.m.id} type="button" role="tab" id={`sp-tab-${v.m.id}`} aria-selected={on} aria-controls={`sp-panel-${v.m.id}`} tabIndex={on?0:-1} className="sp-tab" onClick={()=>setTabId(v.m.id)}>{v.m.label}{v.result.selectedCount>0&&<small>{usd(v.cost)}</small>}</button>})}</div>}
   {views.map(({m,result,groups,cost,word})=>{const multi=markets.length>1;return <section className="sp-market" key={m.id} aria-label={`${m.label} source options`} {...(multi?{role:'tabpanel',id:`sp-panel-${m.id}`,'aria-labelledby':`sp-tab-${m.id}`,hidden:m.id!==activeId}:{})}>
