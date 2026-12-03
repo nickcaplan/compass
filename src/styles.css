@@ -701,3 +701,12 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 
 .pill.inactive{border-style:dashed;cursor:not-allowed;opacity:.6}
 #market-inactive-note{margin:10px 0 0}
+
+/* The plan is out of date after a brief edit: fade it, switch it off, and make Regenerate easy to reach. */
+.stale-bar{margin:0 0 20px}
+.stale-bar .stale-plan-note{margin-bottom:12px}
+.regen-top{display:inline-block;padding:12px 20px;border:0;border-radius:12px;background:linear-gradient(100deg,var(--accent),var(--accent2));color:var(--on-accent);font-family:Poppins,sans-serif;font-weight:700;font-size:14.5px;cursor:pointer;box-shadow:0 8px 30px rgba(254,202,10,.3)}
+.regen-top:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}
+.regen-top:focus-visible{outline:3px solid var(--accent-ink);outline-offset:3px}
+.sp-stale{opacity:.45;filter:saturate(.6);pointer-events:none;user-select:none;transition:opacity .25s ease}
+@media(prefers-reduced-motion:reduce){.sp-stale{transition:none}}

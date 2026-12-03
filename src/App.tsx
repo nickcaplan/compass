@@ -843,6 +843,13 @@ export default function App() {
   const endRef = useRef<HTMLInputElement>(null);
   const genRef = useRef<HTMLButtonElement>(null);
   const planRef = useRef<HTMLElement>(null);
+  const focusPlanHeading = useRef(false);
+  useEffect(() => {
+    if (focusPlanHeading.current && stage === 'plan') {
+      focusPlanHeading.current = false;
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.planhead h2')?.focus({ preventScroll: true }));
+    }
+  }, [stage]);
   // Viewport position of the save action row when Save is pressed, so it can
   // be pinned in place while the tall form swaps to the compact saved brief.
   const saveAnchorY = useRef<number | null>(null);
@@ -2399,13 +2406,16 @@ export default function App() {
           {stage === 'plan' && canViewPlan && submittedBrief && (
             <div className="planin">
               <div className="planhead">
-                <h2>Your media options</h2>
+                <h2 tabIndex={-1}>Your media options</h2>
                 {viewingSaved || editingSaved ? <div className="cap">{editingSaved ? 'SAVED PLAN - EDITING BRIEF' : 'SAVED PLAN - READ ONLY'}</div> : <DemoCap />}
               </div>
               {editsNotGenerated && (
-                <p className="stale-plan-note" role="status">{editingSaved ? 'Your brief has changed. These figures are from your previous plan. Regenerate your plan to include your latest changes before saving.' : 'Your brief has changed. These source options are from your previous brief. Generate again to include your latest changes.'}</p>
+                <div className="stale-bar">
+                  <p className="stale-plan-note" role="status">{editingSaved ? 'Your brief has changed. These figures are from your previous plan. Regenerate your plan to include your latest changes before saving.' : 'Your brief has changed. These source options are from your previous brief. Generate again to include your latest changes.'}</p>
+                  <button type="button" className="regen-top" onClick={() => { focusPlanHeading.current = true; generate(); }} disabled={count < 6 || nameTooLong}>Regenerate my plan <span aria-hidden="true">&rarr;</span></button>
+                </div>
               )}
-              <Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief}/></Suspense>
+              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief}/></Suspense></div>
               <div className="cta">
                 <div>
                   <b>A Hybrid House specialist can pick it up from here.</b>

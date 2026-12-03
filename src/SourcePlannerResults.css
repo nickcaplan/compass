@@ -99,3 +99,16 @@
 .sp-option.sp-p1 .sp-select:hover { color:#1a1a1f; }
 .sp-option h5:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; border-radius:4px; }
 .sp-sub { text-wrap:pretty; }
+
+/* Market tabs, shown when more than one market is chosen. */
+.sp-market[hidden] { display:none; }
+.sp-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:20px 0 4px; padding-bottom:12px; border-bottom:1px solid var(--line-strong); overflow-x:auto; scrollbar-width:thin; }
+.sp-tab { flex:0 0 auto; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:9px 16px; border:1px solid var(--line-strong); border-radius:999px; background:transparent; color:var(--text); font:600 13.5px Roboto,system-ui,sans-serif; cursor:pointer; white-space:nowrap; }
+.sp-tab small { font-size:12.5px; font-weight:500; color:var(--muted); }
+.sp-tab:hover { border-color:var(--accent-ink); }
+.sp-tab[aria-selected=true] { background:rgba(254,202,10,.22); border-color:var(--accent-ink); box-shadow:inset 0 0 0 1px var(--accent-ink); }
+.sp-tab[aria-selected=true] small { color:var(--text); }
+.sp-tab:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; }
+.sp-tabs~.sp-market { margin-top:8px; padding-top:12px; border-top:0; }
+@media(max-width:699px){.sp-tabs{flex-wrap:nowrap}}
+.planhead h2:focus{outline:none}
