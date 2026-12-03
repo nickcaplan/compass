@@ -28,10 +28,13 @@ test('live results tell the user when totals change and when a pick is dropped',
   assert.equal((await notice(p)).updated,null,'a budget edit changes no total, so no notice');
   // the user's own pick moves the shown total but is not an update to the brief
   await pick(p);await wait(400);n=await notice(p);assert.equal(n.updated,null,'own pick is not announced');assert.deepEqual(n.removed,[]);
+  const tabsTop=()=>p.evaluate(()=>Math.round(document.querySelector('.sp-tabs').getBoundingClientRect().top-document.querySelector('.sp-context').getBoundingClientRect().bottom));const top0=await tabsTop();
   // a second audience changes the options and totals: announced, then fades
   await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].find(b=>b.getAttribute('aria-pressed')==='false').click());
   await p.waitForFunction(()=>document.querySelector('.sp-updated'));assert.equal((await notice(p)).updated,'Updated for your brief');
+  assert.equal(await tabsTop(),top0,'the notice does not push the tabs down');
   await p.waitForFunction(()=>!document.querySelector('.sp-updated'),{timeout:6000});
+  assert.equal(await tabsTop(),top0,'the tabs do not jump when the notice fades');
   await p.close();
  }
  {
@@ -41,6 +44,10 @@ test('live results tell the user when totals change and when a pick is dropped',
   await click(p,'UK');await p.waitForSelector('.sp-removed');
   const n=await notice(p);assert.equal(n.removed.length,1);assert.match(n.removed[0],/^Your pick for .+ in UK was removed because UK is no longer in your brief\.$/);
   assert.equal(await p.$eval('.sp-live',e=>e.getAttribute('role')),'status');
+  assert.ok(await p.$eval('.sp-removed-x',e=>e.getBoundingClientRect().height)>=44,'Dismiss is a 44px target');
+  // adding the market back makes the message untrue, so it goes
+  await click(p,'UK');await p.waitForFunction(()=>!document.querySelector('.sp-removed'),{timeout:4000});
+  await pick(p);await click(p,'UK');await p.waitForSelector('.sp-removed');
   await p.locator('.sp-removed-x').click();assert.equal(await p.$('.sp-removed'),null);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll with the message');
   await p.close();
