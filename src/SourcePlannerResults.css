@@ -109,6 +109,6 @@
 .sp-tab[aria-selected=true] { background:rgba(254,202,10,.22); border-color:var(--accent-ink); box-shadow:inset 0 0 0 1px var(--accent-ink); }
 .sp-tab[aria-selected=true] small { color:var(--text); }
 .sp-tab:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; }
-.sp-tabs+.sp-market { margin-top:8px; padding-top:12px; border-top:0; }
+.sp-tabs~.sp-market { margin-top:8px; padding-top:12px; border-top:0; }
 @media(max-width:699px){.sp-tabs{flex-wrap:nowrap}}
 .planhead h2:focus{outline:none}
