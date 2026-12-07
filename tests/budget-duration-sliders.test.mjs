@@ -25,7 +25,6 @@ test('budget and duration sliders drive the typed budget and the end date, and k
         el.dispatchEvent(new Event('change', {bubbles: true}));
       }, sel, String(v));
       const val = sel => p.$eval(sel, e => e.value);
-      const text = sel => p.$eval(sel, e => e.textContent.trim());
       const budgetReadout = () => p.$eval('#l-budget + .readout', e => e.textContent.trim());
       const durReadout = () => p.$eval('#l-duration + .readout', e => e.textContent.trim());
       // Touch target and labels.
@@ -63,8 +62,7 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       await setNative('[aria-label="End date"]', '2027-04-15');
       assert.equal(await p.$eval('#s-duration', e => e.disabled), false);
       assert.equal(await durReadout(), '4 weeks', `${width}: 15 Mar to 15 Apr rounds to 4 weeks`);
-      assert.equal(await text('.means-main'), 'About $25,000 a week', `${width}: weekly cost`);
-      assert.equal(await text('.means .dur'), '$100,000 over 4 weeks, ending 15 Apr 2027.', `${width}: what this means line`);
+      assert.equal(await p.$$eval('.means, .means-main', es => es.length), 0, `${width}: the "What this means" box is gone`);
       assert.deepEqual(await p.$$eval('.slider-ends', es => es.map(e => e.innerText.replace(/\s+/g, ' '))), ['$10k $3M', '1 week 52 weeks'], `${width}: end labels`);
       const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const b = r('#s-budget'), d = r('#s-duration'), st = r('[aria-label="Start date"]'); return { bt: b.top, dt: d.top, gap: st.top - d.bottom, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
       if (width >= 1200) assert.ok(Math.abs(geo.bt - geo.dt) <= 1, `${width}: sliders level (${geo.bt} vs ${geo.dt})`);
@@ -73,10 +71,8 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       await setNative('#s-duration', 8);
       assert.equal(await val('[aria-label="End date"]'), '2027-05-10', `${width}: 8 weeks after 15 Mar`);
       assert.equal(await durReadout(), '8 weeks');
-      assert.equal(await text('.means-main'), 'About $12,500 a week');
       await setNative('#s-duration', 1);
       assert.equal(await durReadout(), '1 week');
-      assert.equal(await text('.means-main'), 'About $100,000 a week');
       // Typed end date moves the slider; a typed end is never overwritten by the start rules.
       await setNative('[aria-label="End date"]', '2027-06-14');
       assert.equal(await val('#s-duration'), '13');
