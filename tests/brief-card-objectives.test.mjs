@@ -54,6 +54,13 @@ test('submitted brief card pairs each objective with its KPIs and shows market, 
         assert.ok(Math.abs(lay.mTop - lay.aTop) <= 1 && Math.abs(lay.bTop - lay.dTop) <= 1, `${width}: market and audience share a row, budget and dates share a row`);
         assert.ok(Math.abs(lay.mLeft - lay.bLeft) <= 1 && Math.abs(lay.aLeft - lay.dLeft) <= 1, `${width}: columns line up`);
       }
+      // 200% text (every element's size doubled): nothing may leave the card, and no column may squeeze text into a letter stack.
+      await p.evaluate(() => { const sizes = [...document.querySelectorAll('*')].map(e => [e, parseFloat(getComputedStyle(e).fontSize)]); for (const [e, s] of sizes) e.style.fontSize = s * 2 + 'px'; });
+      await p.evaluate(() => new Promise(requestAnimationFrame));
+      const big = await p.$eval('.sp-context', e => { const cr = e.getBoundingClientRect(); const kids = [...e.querySelectorAll('dt, dd, .sp-d, li')]; const lh = parseFloat(getComputedStyle(e.querySelector('dd')).lineHeight) || 40; return { out: kids.filter(k => k.getBoundingClientRect().right > cr.right + 1).map(k => k.textContent.trim()), scroll: e.scrollWidth - e.clientWidth, tallest: Math.max(...[...e.querySelectorAll('.sp-ctx-pairs li, dd')].map(k => k.getBoundingClientRect().height / lh)) }; });
+      assert.deepEqual(big.out, [], `${width}: nothing leaves the card at 200% text`);
+      assert.ok(big.scroll <= 1, `${width}: the card does not scroll sideways at 200% text`);
+      assert.ok(big.tallest <= 4, `${width}: no field is squeezed into a tall letter stack at 200% text (${big.tallest} lines)`);
       await c.close();
     }
   } finally {await browser?.close(); server.kill();}
