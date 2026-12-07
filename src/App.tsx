@@ -704,6 +704,13 @@ export default function App() {
   const [submittedBrief, setSubmittedBrief] = useState<Brief | null>(null);
   const [budgetText, setBudgetText] = useState('');
   const [stage, setStage] = useState<Stage>('empty');
+  // The results fade in only the first time they appear after Generate. Revisits, returning tabs and reopened plans show them at once.
+  const [fadeResults, setFadeResults] = useState(false);
+  useEffect(() => {
+    if (!fadeResults || (stage !== 'plan' && stage !== 'gate')) return;
+    const timer = window.setTimeout(() => setFadeResults(false), 800);
+    return () => window.clearTimeout(timer);
+  }, [fadeResults, stage]);
   const [ticks, setTicks] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -1396,6 +1403,7 @@ export default function App() {
     clearCue();
     setSubmittedBrief(brief);
     setHasGenerated(true);
+    setFadeResults(true);
     setStage('generating');
   }
 
@@ -2371,7 +2379,7 @@ export default function App() {
           )}
 
           {stage === 'gate' && (
-            <div className="planin">
+            <div className={fadeResults ? 'planin' : 'planin planin-still'}>
               <div className="planhead">
                 <h2>{!savedEntry ? 'Your source options are ready' : 'Your plan is ready'}</h2>
                 <DemoCap />
@@ -2387,7 +2395,7 @@ export default function App() {
           )}
 
           {stage === 'plan' && canViewPlan && submittedBrief && (
-            <div className="planin">
+            <div className={fadeResults ? 'planin' : 'planin planin-still'}>
               <div className="planhead">
                 <h2 tabIndex={-1}>Your media options</h2>
                 {viewingSaved || editingSaved ? <div className="cap">{editingSaved ? 'SAVED PLAN - EDITING BRIEF' : 'SAVED PLAN - READ ONLY'}</div> : <DemoCap />}
