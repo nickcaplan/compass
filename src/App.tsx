@@ -211,7 +211,6 @@ import {
   campaignEnded,
   weeksLabel,
   weeksAfter,
-  perWeekAmount,
   BUDGET_SLIDER,
   WEEKS_SLIDER,
   twoMonthsAfter,
@@ -361,6 +360,7 @@ const SEED_KEY = 'compass-seeded-plans';
 const SEED_VERSION = 2;
 
 function usdShort(n: number): string {
+  if (n >= 1000000) return `$${Number((n / 1000000).toFixed(1))}M`;
   return n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`;
 }
 
@@ -2124,23 +2124,6 @@ export default function App() {
             )}
           </div>
   );
-  const meansField = (
-          <div className="field planning-step means" aria-live="polite">
-            <div className="labelrow">
-              <label id="l-means">What this means</label>
-            </div>
-            {weeks > 0 && perWeekAmount(brief.budget, weeks) && brief.budget !== null ? (
-              <>
-                <div className="means-main">About <strong>{perWeekAmount(brief.budget, weeks)}</strong> a week</div>
-                <div className="dur">{usd(brief.budget)} over {weeksLabel(weeks)}, ending {formatDate(brief.end)}.</div>
-              </>
-            ) : (
-              <div className="dur">Set a budget and dates to see the weekly cost.</div>
-            )}
-          </div>
-
-
-  );
   return (
     <div className="wrap">
       <nav>
@@ -2286,9 +2269,9 @@ export default function App() {
               <div className="brief-details">{nameField}{marketField}</div>
               <div className="brief-goals">{objectiveField}</div>
               <div className="brief-audience">{audienceField}</div>
-              <div className="brief-timing">{budgetField}{durationField}{dividerField}{datesField}{meansField}</div>
+              <div className="brief-timing">{budgetField}{durationField}{dividerField}{datesField}</div>
             </BriefColumns>
-          ) : <>{nameField}{marketField}{objectiveField}{audienceField}{budgetField}{durationField}{dividerField}{datesField}{meansField}</>}
+          ) : <>{nameField}{marketField}{objectiveField}{audienceField}{budgetField}{durationField}{dividerField}{datesField}</>}
 
           <span className="sr-only brief-status" role="status" aria-live="polite" aria-atomic="true">
             {briefProgressCount === null ? '' : `${briefProgressCount} OF 6 ANSWERED`}
