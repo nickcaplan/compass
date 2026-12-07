@@ -1315,6 +1315,16 @@ export default function App() {
     }
   }
 
+  // Test-only link: ?demo=1&autofill=1 runs the same example fill once on load, so a reviewer
+  // can open one URL and land on a built plan. It needs demo mode and does nothing otherwise.
+  const autofilled = useRef(false);
+  useEffect(() => {
+    if (autofilled.current || !demoMode || page !== 'planner' || editingSaved) return;
+    if (new URLSearchParams(window.location.search).get('autofill') !== '1') return;
+    autofilled.current = true;
+    fillDemo(true);
+  }, [page, editingSaved]);
+
   useEffect(() => {
     if (!cueGen) return;
     if (page !== 'planner') { clearCue(); return; }
