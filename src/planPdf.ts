@@ -63,7 +63,7 @@ export function planReport(brief: Brief, { brandLogo, brandMark }: { brandLogo: 
         { text: g.tactic, style: 'publisher' },
         optionCard(g.chosen, g.changed ? 'Selected option' : 'Recommended option'),
         ...(g.changed ? [{ text: [{ text: 'You picked this alternative. Recommended instead: ' }, { text: `${g.selected.publisher} - ${g.selected.product}, ${num(g.selected.expected_result)} ${g.selected.forecast_unit}, ${usd(g.selected.estimated_source_cost)}`, bold: true }], fontSize: 8, margin: [0, -4, 0, 6] } as Content] : []),
-        ...(g.others.length ? [{ text: `${g.others.length - (g.changed ? 1 : 0)} other alternative${g.others.length - (g.changed ? 1 : 0) === 1 ? ' is' : 's are'} available on the results page.`, fontSize: 8, margin: [0, 0, 0, 6] } as Content] : []),
+        ...(g.others.length - (g.changed ? 1 : 0) > 0 ? [{ text: `${g.others.length - (g.changed ? 1 : 0)} other alternative${g.others.length - (g.changed ? 1 : 0) === 1 ? ' is' : 's are'} available on the results page.`, fontSize: 8, margin: [0, 0, 0, 6] } as Content] : []),
       ] })),
     ];
   });
