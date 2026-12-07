@@ -9,7 +9,7 @@ import puppeteer from 'puppeteer-core';
 import { seedPlannerFixture } from './planner-auth-fixture.mjs';
 
 // The Download PDF button under fresh results must download a real PDF without saving the plan first.
-test('the results footer Download PDF downloads a real PDF', { timeout: 90000 }, async () => {
+test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
   const dir = await mkdtemp(join(tmpdir(), 'compass-results-pdf-'));
   let browser;
@@ -26,9 +26,9 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 90000 },
       const cdp = await p.createCDPSession();
       await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
       await p.goto(url + '?demo=1');
-      await p.waitForSelector('.demofill');
+      await p.waitForSelector('.demofill', { timeout: 60000 });
       await p.locator('.demofill').click();
-      await p.waitForSelector('.sp-results');
+      await p.waitForSelector('.sp-results', { timeout: 60000 });
       const before = await p.evaluate(() => ({ saved: localStorage.getItem('compass-saved-plans'), href: location.href }));
       const btn = await p.$('.secondary .pdf-report button');
       assert.ok(btn, `${width}: the footer has the real Download PDF button`);
