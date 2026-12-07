@@ -6,7 +6,7 @@ import { AUTH_DRAFT_KEY, AUTH_FLOW_KEY, accountDraftKey, emailDraftKey, googleDr
 import type { DraftBinding } from './authDraft';
 import { readPlanRoute, routeHash, usePlanNavigation } from './planRoutes';
 import type { Page, PlanRoute } from './planRoutes';
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 const SourcePlannerResults = lazy(() => import('./SourcePlannerResults'));
 import type { User } from '@supabase/supabase-js';
 import { supabase, authController, googleOAuthCallback, emailAuthCallback, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './supabase';
@@ -220,62 +220,7 @@ import {
 
 type Stage = 'empty' | 'filling' | 'generating' | 'gate' | 'plan';
 
-function ComingSoonButton({ compact = false }: { compact?: boolean }) {
-  const [notice, setNotice] = useState(0);
-  const wrap = useRef<HTMLSpanElement>(null);
-  const description = `pdf-coming-soon-${useId()}`;
-
-  useEffect(() => {
-    if (!notice) return;
-    // Repeated clicks renew the badge, wash and timer together without replacing the focused button.
-    wrap.current?.querySelector('button')?.getAnimations().forEach(animation => {
-      animation.currentTime = 0;
-      animation.play();
-    });
-    const dismiss = () => setNotice(0);
-    const timer = window.setTimeout(dismiss, 1000);
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !wrap.current?.contains(event.target)) dismiss();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss();
-    };
-    const onFocus = (event: FocusEvent) => {
-      if (event.target instanceof Node && !wrap.current?.contains(event.target)) dismiss();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('focusin', onFocus);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('focusin', onFocus);
-    };
-  }, [notice]);
-
-  return (
-    <span className={`cs-wrap${compact ? ' cs-compact' : ''}${notice ? ' cs-showing' : ''}`} ref={wrap}>
-      <span className="cs-status" role="status" aria-live="polite" aria-atomic="true">
-        {notice > 0 && (
-          <span id={description} key={notice}>
-            Coming soon
-          </span>
-        )}
-      </span>
-      <button type="button" className="ghost" aria-label="Download PDF" aria-describedby={notice ? description : undefined} onClick={() => setNotice((value) => value + 1)}>
-        {/* The button itself becomes the status: its box never moves and the
-            message never covers it, so no space is reserved or created. */}
-        <span className="cs-label" key={notice}>{compact ? <IconDownload /> : notice ? '✧ Coming soon' : <><IconDownload />Download PDF</>}</span>
-      </button>
-      {compact && notice > 0 && <span className="pdf-icon-notice" aria-hidden="true">Coming soon</span>}
-    </span>
-  );
-}
-
-
-
-function DownloadReportButton({ brief }: { brief: Brief }) {
+function DownloadReportButton({ brief, labelled = false }: { brief: Brief; labelled?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -295,8 +240,8 @@ function DownloadReportButton({ brief }: { brief: Brief }) {
     setStatus('loading');
     try { await downloadPlanPdf(brief); setStatus('ready'); } catch { setStatus('error'); }
   }
-  return <span className="cs-wrap cs-compact pdf-report" ref={wrap}>
-    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}><IconDownload /></button>
+  return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
+    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label"><IconDownload />Download PDF</span> : <IconDownload />}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {message && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
@@ -2434,7 +2379,7 @@ export default function App() {
                       <IconSave />
                       Save plan
                     </button>
-                    <ComingSoonButton />
+                    <DownloadReportButton brief={submittedBrief ?? brief} labelled />
                     <button type="button" className="ghost" onClick={reset}>
                       <IconPlus />
                       Create another
