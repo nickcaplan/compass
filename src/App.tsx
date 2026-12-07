@@ -220,7 +220,7 @@ import {
 
 type Stage = 'empty' | 'filling' | 'generating' | 'gate' | 'plan';
 
-function DownloadReportButton({ brief, labelled = false }: { brief: Brief; labelled?: boolean }) {
+function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief; picks?: Record<string, string>; labelled?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -238,7 +238,7 @@ function DownloadReportButton({ brief, labelled = false }: { brief: Brief; label
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');
-    try { await downloadPlanPdf(brief); setStatus('ready'); } catch { setStatus('error'); }
+    try { await downloadPlanPdf(brief, picks); setStatus('ready'); } catch { setStatus('error'); }
   }
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
     <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label"><IconDownload />Download PDF</span> : <IconDownload />}</button>
@@ -780,6 +780,8 @@ export default function App() {
   }, [page, unavailablePlan, savedEntry]);
   const [justSavedId, setJustSavedId] = useState<string | null>(null);
   const [hasGenerated, setHasGenerated] = useState(false);
+  // Options the user picked on the results page, so the PDF matches what they see.
+  const [optionPicks, setOptionPicks] = useState<Record<string, string>>({});
   const [hasFilled, setHasFilled] = useState(false);
   const [confirmFill, setConfirmFill] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -2162,7 +2164,7 @@ export default function App() {
                   <div className="cap">SAVED PLAN - READ ONLY</div>
                 </div>
                 <div className="saved-brief-tools" role="group" aria-label="Export and share plan">
-                  {stage === 'plan' && <DownloadReportButton key={savedEntry?.id} brief={brief} />}
+                  {stage === 'plan' && <DownloadReportButton key={savedEntry?.id} brief={brief} picks={optionPicks} />}
                 <button type="button" className="ghost saved-plan-copy" onClick={() => copyPlanLink()} aria-label={linkCopy === 'copied' ? 'Plan link copied - only works in this browser' : 'Copy plan link - only works in this browser'}>
                   {linkCopy === 'copied' ? <IconCheck /> : <IconShare />}
                 </button>
@@ -2343,7 +2345,7 @@ export default function App() {
                   <button type="button" className="regen-top" onClick={() => { focusPlanHeading.current = true; generate(); }} disabled={count < 6 || nameTooLong}>Regenerate my plan <span aria-hidden="true">&rarr;</span></button>
                 </div>
               )}
-              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief}/></Suspense></div>
+              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief} onChoiceChange={setOptionPicks}/></Suspense></div>
               <div className="cta">
                 <div>
                   <b>A Hybrid House specialist can pick it up from here.</b>
@@ -2379,7 +2381,7 @@ export default function App() {
                       <IconSave />
                       Save plan
                     </button>
-                    <DownloadReportButton brief={submittedBrief ?? brief} labelled />
+                    <DownloadReportButton brief={submittedBrief ?? brief} picks={optionPicks} labelled />
                     <button type="button" className="ghost" onClick={reset}>
                       <IconPlus />
                       Create another
