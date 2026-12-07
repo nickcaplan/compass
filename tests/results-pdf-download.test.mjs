@@ -35,7 +35,15 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       assert.equal(await btn.evaluate(e => e.textContent.trim()), 'Download PDF', `${width}: labelled`);
       await btn.evaluate(e => e.scrollIntoView({ block: 'center' }));
       await btn.click();
+      await p.waitForSelector('.secondary .pdf-report .pdf-spinner', { timeout: 5000 });
+      assert.equal(await p.$eval('.secondary .pdf-report button', e => e.getAttribute('aria-busy')), 'true', `${width}: spinner shows while preparing`);
       await p.waitForFunction(() => document.querySelector('.secondary .pdf-report [role=status]').textContent === 'PDF ready', { timeout: 20000 });
+      await p.waitForSelector('.secondary .pdf-report .pdf-tick', { timeout: 5000 });
+      assert.equal(await p.$('.secondary .pdf-report .pdf-spinner'), null, `${width}: spinner gone once ready`);
+      assert.notEqual(await p.$eval('.secondary .pdf-report .pdf-tick svg', e => getComputedStyle(e).stroke), 'none', `${width}: tick is drawn`);
+      await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+      await p.evaluate(() => { const s = document.createElement('span'); s.className = 'pdf-spinner'; s.id = 'probe'; document.body.append(s); });
+      assert.equal(await p.$eval('#probe', e => getComputedStyle(e).animationName), 'none', `${width}: reduced motion stops the spinner`);
       assert.equal(await p.evaluate(() => /Coming soon/.test(document.body.innerText)), false, `${width}: no Coming soon text`);
       const after = await p.evaluate(() => ({ saved: localStorage.getItem('compass-saved-plans'), href: location.href }));
       assert.deepEqual(after, before, `${width}: downloading does not save the plan or navigate`);

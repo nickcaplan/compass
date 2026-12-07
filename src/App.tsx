@@ -235,13 +235,14 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
   }, [status]);
   const message = status === 'loading' ? 'Preparing PDF...' : status === 'ready' ? 'PDF ready' : status === 'error' ? 'Could not create PDF. Try again.' : '';
+  const icon = status === 'loading' ? <span className="pdf-spinner" aria-hidden="true" /> : status === 'ready' ? <span className="pdf-tick" aria-hidden="true"><IconCheck /></span> : <IconDownload />;
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');
     try { await downloadPlanPdf(brief, picks); setStatus('ready'); } catch { setStatus('error'); }
   }
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
-    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label"><IconDownload />Download PDF</span> : <IconDownload />}</button>
+    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {message && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;

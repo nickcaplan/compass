@@ -722,3 +722,8 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .objkpi-kpis .kpipill{width:100%;padding-left:12px;padding-right:12px}
 .objkpi-kpis .kpipill.on{padding-left:27px;padding-right:12px}
 @media(max-width:700px){.objpill{max-width:none}}
+
+.pdf-spinner{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--line-mid);border-top-color:var(--accent-ink,var(--accent));animation:spin .8s linear infinite}
+.pdf-tick{display:inline-flex;flex:none;color:var(--green)}
+.pdf-tick svg{stroke:currentColor}
+@media(prefers-reduced-motion:reduce){.pdf-spinner{animation:none;border-color:var(--accent-ink,var(--accent))}}
