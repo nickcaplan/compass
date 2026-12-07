@@ -51,8 +51,11 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       // Typed budget moves the slider and keeps values outside the slider range.
       await p.type('#f-budget', '0');
       assert.equal(await val('#f-budget'), '$1,000,000', `${width}: typing still works`);
-      assert.equal(await val('#s-budget'), '500000', `${width}: slider pins at its max for a larger typed value`);
-      assert.equal(await budgetReadout(), '$1,000,000', `${width}: readout shows the typed value`);
+      assert.equal(await val('#s-budget'), '1000000', `${width}: slider follows a typed value inside its range`);
+      await p.type('#f-budget', '00');
+      assert.equal(await val('#f-budget'), '$100,000,000', `${width}: typing still works above the slider range`);
+      assert.equal(await val('#s-budget'), '3000000', `${width}: slider pins at its max for a larger typed value`);
+      assert.equal(await budgetReadout(), '$100,000,000', `${width}: readout shows the typed value`);
       await setNative('#s-budget', 100000);
       // Dates: start default end (#150, #152) and the duration slider.
       await setNative('[aria-label="Start date"]', '2027-03-15');
@@ -62,7 +65,7 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       assert.equal(await durReadout(), '4 weeks', `${width}: 15 Mar to 15 Apr rounds to 4 weeks`);
       assert.equal(await text('.means-main'), 'About $25,000 a week', `${width}: weekly cost`);
       assert.equal(await text('.means .dur'), '$100,000 over 4 weeks, ending 15 Apr 2027.', `${width}: what this means line`);
-      assert.deepEqual(await p.$$eval('.slider-ends', es => es.map(e => e.innerText.replace(/\s+/g, ' '))), ['$10k $500k', '1 week 26 weeks'], `${width}: end labels`);
+      assert.deepEqual(await p.$$eval('.slider-ends', es => es.map(e => e.innerText.replace(/\s+/g, ' '))), ['$10k $3M', '1 week 52 weeks'], `${width}: end labels`);
       const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const b = r('#s-budget'), d = r('#s-duration'), st = r('[aria-label="Start date"]'); return { bt: b.top, dt: d.top, gap: st.top - d.bottom, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
       if (width >= 1200) assert.ok(Math.abs(geo.bt - geo.dt) <= 1, `${width}: sliders level (${geo.bt} vs ${geo.dt})`);
       assert.ok(geo.gap >= 24, `${width}: duration slider clears the date inputs (${geo.gap}px)`);

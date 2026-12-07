@@ -197,8 +197,8 @@ export function twoMonthsAfter(start: string): string {
 }
 
 /** Slider ranges. Placeholders from the design, not app limits: typed values outside them are kept. */
-export const BUDGET_SLIDER = { min: 10000, max: 500000, step: 5000 };
-export const WEEKS_SLIDER = { min: 1, max: 26, step: 1 };
+export const BUDGET_SLIDER = { min: 10000, max: 3000000, step: 5000 };
+export const WEEKS_SLIDER = { min: 1, max: 52, step: 1 };
 
 /** The date `weeks` whole weeks after `start` (YYYY-MM-DD), or '' when start is not a date. */
 export function weeksAfter(start: string, weeks: number): string {

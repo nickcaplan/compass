@@ -112,3 +112,9 @@
 .sp-tabs~.sp-market { margin-top:8px; padding-top:12px; border-top:0; }
 @media(max-width:699px){.sp-tabs{flex-wrap:nowrap}}
 .planhead h2:focus{outline:none}
+
+/* Ben, 7 Dec: the strategic rationale sits in its own box with a different background, and a clear break before the media options. */
+.sp-channels { margin:12px 0 0; padding:12px 14px; background:var(--inset); border:1px solid var(--line); border-radius:10px; }
+.sp-channels>p { margin:0 0 8px; }
+.sp-channels tbody tr:first-child th, .sp-channels tbody tr:first-child td { border-top:1px solid var(--line-mid); }
+.sp-channels+.sp-tactic { margin-top:28px; padding-top:14px; border-top:4px solid var(--text2); }

@@ -361,6 +361,7 @@ const SEED_KEY = 'compass-seeded-plans';
 const SEED_VERSION = 2;
 
 function usdShort(n: number): string {
+  if (n >= 1000000) return `$${Number((n / 1000000).toFixed(1))}M`;
   return n >= 1000 ? `$${Math.round(n / 1000)}k` : `$${n}`;
 }
 
