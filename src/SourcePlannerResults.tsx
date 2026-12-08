@@ -1,4 +1,5 @@
 import {useState,useEffect,useRef} from 'react';
+import type {MouseEvent} from 'react';
 import {MARKETS, OBJECTIVES, KPI_ROW_VALUES, usd, formatDate, marketLabels, campaignWeeks, weeksLabel} from './data';
 import type {Brief} from './data';
 import inventory from './inventory.mock.json';
@@ -16,7 +17,7 @@ const basisText:Record<string,string>={
 const calcText=(row:{calc_basis:string;raw:Record<string,string|number>})=>row.raw['Buying Model']==='CPM'?'Cost = volume ÷ 1,000 × CPM rate. Delivery is the volume (5,000 if the source has none).':basisText[row.calc_basis]||'';
 
 
-function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:()=>void;selectLabel?:string}) {
+function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:(e:MouseEvent<HTMLButtonElement>)=>void;selectLabel?:string}) {
  const kpiDup=kpiRepeatsDelivery(row);
  const pub=String(row.raw.Publication??'');
  return <article className={`sp-option${recommended?' sp-selected':''}${row.priority===1?' sp-p1':''}${onSelect?' sp-selectable':''}`}>
@@ -76,7 +77,7 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
     <table><thead><tr><th scope="col">Recommended channel</th><th scope="col">Rationale</th></tr></thead>
      <tbody>{result.groups.map(g=><tr key={g.tactic}><th scope="row">{g.tactic}</th><td>{g.selected.why_tactic||g.description}</td></tr>)}</tbody></table>
    </section>}
-   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={()=>{focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}}/>})}</div></details>}</section>)}
+   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={e=>{e.currentTarget.closest('details')?.removeAttribute('open');focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}}/>})}</div></details>}</section>)}
   </section>})}
  </section>;
 }
