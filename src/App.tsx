@@ -1164,7 +1164,7 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownCount]);
 
-  const generationChecklist = !savedEntry ? ['Reading exact market and objective source rows', 'Excluding rows that require review', 'Keeping whole source packages and their currencies', 'Grouping source options by tactic'] : checklistFor(viewBrief);
+  const generationChecklist = !savedEntry ? ['Reading exact market and objective source rows', 'Matching your audience and KPIs to each option', 'Comparing costs and expected results', 'Grouping source options by tactic'] : checklistFor(viewBrief);
   const genSteps = generationChecklist.length;
 
   // Saving swaps the tall form for a compact read-only brief, shortening the
