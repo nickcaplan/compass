@@ -244,7 +244,7 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
     <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
-    {message && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
+    {status === 'error' && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
 }
 
