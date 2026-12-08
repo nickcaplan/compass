@@ -39,6 +39,8 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       assert.equal(await p.$eval('.secondary .pdf-report button', e => e.getAttribute('aria-busy')), 'true', `${width}: spinner shows while preparing`);
       await p.waitForFunction(() => document.querySelector('.secondary .pdf-report [role=status]').textContent === 'PDF ready', { timeout: 20000 });
       await p.waitForSelector('.secondary .pdf-report .pdf-tick', { timeout: 5000 });
+      assert.equal(await p.$('.secondary .pdf-report .pdf-icon-notice'), null, `${width}: no toast when the PDF is ready, the tick is enough`);
+      assert.equal(await p.$eval('.secondary .pdf-report [role=status]', e => e.textContent), 'PDF ready', `${width}: screen readers still hear that it is ready`);
       assert.equal(await p.$('.secondary .pdf-report .pdf-spinner'), null, `${width}: spinner gone once ready`);
       assert.notEqual(await p.$eval('.secondary .pdf-report .pdf-tick svg', e => getComputedStyle(e).stroke), 'none', `${width}: tick is drawn`);
       await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
