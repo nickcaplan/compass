@@ -52,7 +52,7 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
     <div><dt>Market</dt><dd>{marketLabels(brief.markets)||'Not specified'}</dd></div>
     <div><dt>Audience</dt><dd>{brief.audiences.join(' or ')}</dd></div>
     <div><dt>Budget</dt><dd>{brief.budget===null?'No budget':usd(brief.budget)}</dd></div>
-    <div className="sp-ctx-wide"><dt>Dates</dt><dd>{formatDate(brief.start)} to {formatDate(brief.end)}{campaignWeeks(brief.start,brief.end)>0?`, ${weeksLabel(campaignWeeks(brief.start,brief.end))}`:''}</dd></div>
+    <div className="sp-ctx-wide"><dt>Dates</dt><dd><span className="sp-range"><span className="sp-d">{formatDate(brief.start)}</span> to <span className="sp-d">{formatDate(brief.end)}</span></span>{campaignWeeks(brief.start,brief.end)>0&&<><span className="sp-sep">{', '}</span><span className="sp-weeks">{weeksLabel(campaignWeeks(brief.start,brief.end))}</span></>}</dd></div>
    </dl>
   </section>
   {markets.length===0&&<p role="status">Choose a market in your brief. No substitute market has been used.</p>}
