@@ -6,7 +6,7 @@ import { AUTH_DRAFT_KEY, AUTH_FLOW_KEY, accountDraftKey, emailDraftKey, googleDr
 import type { DraftBinding } from './authDraft';
 import { readPlanRoute, routeHash, usePlanNavigation } from './planRoutes';
 import type { Page, PlanRoute } from './planRoutes';
-import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 const SourcePlannerResults = lazy(() => import('./SourcePlannerResults'));
 import type { User } from '@supabase/supabase-js';
 import { supabase, authController, googleOAuthCallback, emailAuthCallback, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './supabase';
@@ -220,62 +220,7 @@ import {
 
 type Stage = 'empty' | 'filling' | 'generating' | 'gate' | 'plan';
 
-function ComingSoonButton({ compact = false }: { compact?: boolean }) {
-  const [notice, setNotice] = useState(0);
-  const wrap = useRef<HTMLSpanElement>(null);
-  const description = `pdf-coming-soon-${useId()}`;
-
-  useEffect(() => {
-    if (!notice) return;
-    // Repeated clicks renew the badge, wash and timer together without replacing the focused button.
-    wrap.current?.querySelector('button')?.getAnimations().forEach(animation => {
-      animation.currentTime = 0;
-      animation.play();
-    });
-    const dismiss = () => setNotice(0);
-    const timer = window.setTimeout(dismiss, 1000);
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !wrap.current?.contains(event.target)) dismiss();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') dismiss();
-    };
-    const onFocus = (event: FocusEvent) => {
-      if (event.target instanceof Node && !wrap.current?.contains(event.target)) dismiss();
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('focusin', onFocus);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('focusin', onFocus);
-    };
-  }, [notice]);
-
-  return (
-    <span className={`cs-wrap${compact ? ' cs-compact' : ''}${notice ? ' cs-showing' : ''}`} ref={wrap}>
-      <span className="cs-status" role="status" aria-live="polite" aria-atomic="true">
-        {notice > 0 && (
-          <span id={description} key={notice}>
-            Coming soon
-          </span>
-        )}
-      </span>
-      <button type="button" className="ghost" aria-label="Download PDF" aria-describedby={notice ? description : undefined} onClick={() => setNotice((value) => value + 1)}>
-        {/* The button itself becomes the status: its box never moves and the
-            message never covers it, so no space is reserved or created. */}
-        <span className="cs-label" key={notice}>{compact ? <IconDownload /> : notice ? '✧ Coming soon' : <><IconDownload />Download PDF</>}</span>
-      </button>
-      {compact && notice > 0 && <span className="pdf-icon-notice" aria-hidden="true">Coming soon</span>}
-    </span>
-  );
-}
-
-
-
-function DownloadReportButton({ brief }: { brief: Brief }) {
+function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief; picks?: Record<string, string>; labelled?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
@@ -290,13 +235,14 @@ function DownloadReportButton({ brief }: { brief: Brief }) {
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
   }, [status]);
   const message = status === 'loading' ? 'Preparing PDF...' : status === 'ready' ? 'PDF ready' : status === 'error' ? 'Could not create PDF. Try again.' : '';
+  const icon = status === 'loading' ? <span className="pdf-spinner" aria-hidden="true" /> : status === 'ready' ? <span className="pdf-tick" aria-hidden="true"><IconCheck /></span> : <IconDownload />;
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');
-    try { await downloadPlanPdf(brief); setStatus('ready'); } catch { setStatus('error'); }
+    try { await downloadPlanPdf(brief, picks); setStatus('ready'); } catch { setStatus('error'); }
   }
-  return <span className="cs-wrap cs-compact pdf-report" ref={wrap}>
-    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}><IconDownload /></button>
+  return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
+    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {message && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
@@ -842,6 +788,8 @@ export default function App() {
   }, [page, unavailablePlan, savedEntry]);
   const [justSavedId, setJustSavedId] = useState<string | null>(null);
   const [hasGenerated, setHasGenerated] = useState(false);
+  // Options the user picked on the results page, so the PDF matches what they see.
+  const [optionPicks, setOptionPicks] = useState<Record<string, string>>({});
   const [hasFilled, setHasFilled] = useState(false);
   const [confirmFill, setConfirmFill] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -1366,6 +1314,16 @@ export default function App() {
       setCueGen(true);
     }
   }
+
+  // Test-only link: ?demo=1&autofill=1 runs the same example fill once on load, so a reviewer
+  // can open one URL and land on a built plan. It needs demo mode and does nothing otherwise.
+  const autofilled = useRef(false);
+  useEffect(() => {
+    if (autofilled.current || !demoMode || page !== 'planner' || editingSaved) return;
+    if (new URLSearchParams(window.location.search).get('autofill') !== '1') return;
+    autofilled.current = true;
+    fillDemo(true);
+  }, [page, editingSaved]);
 
   useEffect(() => {
     if (!cueGen) return;
@@ -2225,7 +2183,7 @@ export default function App() {
                   <div className="cap">SAVED PLAN - READ ONLY</div>
                 </div>
                 <div className="saved-brief-tools" role="group" aria-label="Export and share plan">
-                  {stage === 'plan' && <DownloadReportButton key={savedEntry?.id} brief={brief} />}
+                  {stage === 'plan' && <DownloadReportButton key={savedEntry?.id} brief={brief} picks={optionPicks} />}
                 <button type="button" className="ghost saved-plan-copy" onClick={() => copyPlanLink()} aria-label={linkCopy === 'copied' ? 'Plan link copied - only works in this browser' : 'Copy plan link - only works in this browser'}>
                   {linkCopy === 'copied' ? <IconCheck /> : <IconShare />}
                 </button>
@@ -2406,7 +2364,7 @@ export default function App() {
                   <button type="button" className="regen-top" onClick={() => { focusPlanHeading.current = true; generate(); }} disabled={count < 6 || nameTooLong}>Regenerate my plan <span aria-hidden="true">&rarr;</span></button>
                 </div>
               )}
-              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief}/></Suspense></div>
+              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief} onChoiceChange={setOptionPicks}/></Suspense></div>
               <div className="cta">
                 <div>
                   <b>A Hybrid House specialist can pick it up from here.</b>
@@ -2442,7 +2400,7 @@ export default function App() {
                       <IconSave />
                       Save plan
                     </button>
-                    <ComingSoonButton />
+                    <DownloadReportButton brief={submittedBrief ?? brief} picks={optionPicks} labelled />
                     <button type="button" className="ghost" onClick={reset}>
                       <IconPlus />
                       Create another
