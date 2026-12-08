@@ -1219,7 +1219,7 @@ export default function App() {
     }
     const interval = window.setInterval(() => {
       setTicks((t) => Math.min(t + 1, genSteps));
-    }, 950);
+    }, Math.max(40, Math.floor(400 / Math.max(1, genSteps))));
     return () => window.clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage]);
@@ -1230,7 +1230,7 @@ export default function App() {
     // Plans are gated behind sign-in: without a session, show the gate
     // first; the brief and generated plan stay intact behind it.
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), reduce ? 0 : 500);
+    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), reduce ? 0 : 100);
     return () => window.clearTimeout(id);
   }, [stage, ticks, genSteps, canViewPlan]);
 

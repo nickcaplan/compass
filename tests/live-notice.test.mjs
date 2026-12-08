@@ -19,7 +19,7 @@ test('live results tell the user when totals change and when a pick is dropped',
  try{
  const url=await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Server timeout')),10000);let out='';s.stdout.on('data',d=>{out+=d;const m=out.match(/http:\/\/127\.0\.0\.1:\d+\//);if(m){clearTimeout(t);resolve(m[0])}})});
  browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
- const notice=p=>p.$eval('.sp-live',e=>({role:e.getAttribute('role'),live:e.getAttribute('aria-live'),updated:e.querySelector('.sp-updated')?.textContent||null,removed:[...e.querySelectorAll('.sp-removed p')].map(x=>x.textContent)}));
+ const notice=p=>p.$eval('.sp-live',e=>({role:e.getAttribute('role'),live:e.getAttribute('aria-live'),updated:document.querySelector('.sp-chip .sp-updated')?.textContent||null,removed:[...e.querySelectorAll('.sp-removed p')].map(x=>x.textContent)}));
  {
   const p=await open(browser,url,1440,['UK','France']);
   let n=await notice(p);assert.deepEqual([n.role,n.live,n.updated,n.removed],['status','polite',null,[]],'nothing announced for a fresh result');
@@ -31,8 +31,12 @@ test('live results tell the user when totals change and when a pick is dropped',
   const tabsTop=()=>p.evaluate(()=>Math.round(document.querySelector('.sp-tabs').getBoundingClientRect().top-document.querySelector('.sp-context').getBoundingClientRect().bottom));const top0=await tabsTop();
   // a second audience changes the options and totals: announced, then fades
   await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].find(b=>b.getAttribute('aria-pressed')==='false').click());
-  await p.waitForFunction(()=>document.querySelector('.sp-updated'));assert.equal((await notice(p)).updated,'Updated for your brief');
-  assert.equal(await tabsTop(),top0,'the notice does not push the tabs down');
+  await p.waitForFunction(()=>document.querySelector('.sp-updating'));assert.equal((await notice(p)).updated,'Updating your plan...','a half second "updating" state first');
+  assert.ok(await p.$('.sp-updating .pdf-spinner'),'with a spinner');
+  assert.equal(await tabsTop(),top0,'the updating line does not push the tabs down');
+  await p.waitForFunction(()=>document.querySelector('.sp-done'),{timeout:2000});assert.equal((await notice(p)).updated,'Updated for your brief');
+  assert.ok(await p.$('.sp-done .sp-tick svg'),'then a tick');
+  assert.equal(await tabsTop(),top0,'the notice does not push the tabs down');assert.equal(await p.evaluate(()=>document.querySelector('.sp-live').getBoundingClientRect().height),0,'no reserved whitespace');
   await p.waitForFunction(()=>!document.querySelector('.sp-updated'),{timeout:6000});
   assert.equal(await tabsTop(),top0,'the tabs do not jump when the notice fades');
   await p.close();

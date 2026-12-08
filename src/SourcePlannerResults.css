@@ -112,15 +112,19 @@
 .sp-tabs~.sp-market { margin-top:8px; padding-top:12px; border-top:0; }
 @media(max-width:699px){.sp-tabs{flex-wrap:nowrap}}
 .planhead h2:focus{outline:none}
-.sp-live { min-height:22px; margin:0 0 10px; }
-.sp-live:has(.sp-removed) { min-height:0; }
-.sp-updated { margin:0; font-size:13px; line-height:22px; color:var(--accent-ink); display:flex; align-items:center; gap:8px; animation:sp-updated-fade 3.6s ease forwards; }
-.sp-updated::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--accent-ink); flex:none; }
+.sp-live:has(.sp-removed) { margin:0 0 10px; }
+.sp-context { position:relative; }
+.sp-chip { position:absolute; z-index:1; top:-14px; right:12px; pointer-events:none; }
+.sp-updated { margin:0; font-size:12px; line-height:20px; height:22px; padding:0 10px; border:1px solid var(--line-strong); border-radius:11px; background:var(--card); color:var(--accent-ink); display:flex; align-items:center; gap:6px; }
+.sp-updated .pdf-spinner { width:12px; height:12px; }
+.sp-done { animation:sp-updated-fade 3.1s ease forwards; }
+.sp-tick { display:inline-flex; flex:none; color:var(--green); }
+.sp-tick svg { stroke:currentColor; }
 @keyframes sp-updated-fade { 0%,70% { opacity:1; } 100% { opacity:0; } }
 .sp-removed { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; padding:10px 14px; border:1px solid var(--accent-line); border-radius:10px; background:rgba(254,202,10,.05); font-size:13px; line-height:1.5; margin:0; }
 .sp-removed p { margin:0; flex:1 1 240px; min-width:0; }
 .sp-removed-x { flex:none; min-height:44px; min-width:44px; background:none; border:1px solid var(--line-strong); color:var(--text); border-radius:8px; padding:4px 14px; font:inherit; font-size:13px; cursor:pointer; }
-@media(prefers-reduced-motion:reduce){ .sp-updated { animation:none; } }
+@media(prefers-reduced-motion:reduce){ .sp-done { animation:none; } }
 
 /* Ben, 7 Dec: the strategic rationale sits in its own box with a different background, and a clear break before the media options. */
 .sp-channels { margin:12px 0 0; padding:12px 14px; background:var(--inset); border:1px solid var(--line); border-radius:10px; }
