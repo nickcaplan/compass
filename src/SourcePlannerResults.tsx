@@ -31,7 +31,7 @@ function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:Sou
 }
 
 /** Source inspection only. Never construct a legacy allocated Plan from these rows. */
-export default function SourcePlannerResults({brief}:{brief:Brief}) {
+export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief;onChoiceChange?:(choice:Record<string,string>)=>void}) {
  const [choice,setChoice]=useState<Record<string,string>>({});
  const [tabId,setTabId]=useState<string|null>(null);
  const [removed,setRemoved]=useState<{key:string;text:string;optId?:string}[]>([]);
@@ -39,6 +39,7 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
  const focusKey=useRef<string|null>(null);
  const lastTotals=useRef<string|null>(null);
  useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus()}},[choice]);
+ useEffect(()=>{onChoiceChange?.(choice)},[choice,onChoiceChange]);
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
  const views=markets.map(m=>{const result=selectSourceOptions(inventory.records,{market:m.label,objectives:objectives.map(o=>({label:o.label,kpis:o.kpis})),kpis:brief.kpis,audiences:brief.audiences,kpiRowValues:KPI_ROW_VALUES});const groups=result.groups.map(g=>{const all=[g.selected,...g.alternatives];const key=`${m.id}|${g.tactic}`;const chosen=all.find(o=>o.id===choice[key])??g.selected;return {...g,key,chosen,changed:chosen!==g.selected,others:all.filter(o=>o!==chosen)}});const cost=groups.reduce((sum,g)=>sum+g.chosen.estimated_source_cost,0);const word=groups.some(g=>g.changed)?'Selected':'Recommended'; return {m,result,groups,cost,word}});
@@ -57,7 +58,7 @@ export default function SourcePlannerResults({brief}:{brief:Brief}) {
     <div><dt>Market</dt><dd>{marketLabels(brief.markets)||'Not specified'}</dd></div>
     <div><dt>Audience</dt><dd>{brief.audiences.join(' or ')}</dd></div>
     <div><dt>Budget</dt><dd>{brief.budget===null?'No budget':usd(brief.budget)}</dd></div>
-    <div className="sp-ctx-wide"><dt>Dates</dt><dd>{formatDate(brief.start)} to {formatDate(brief.end)}{campaignWeeks(brief.start,brief.end)>0?`, ${weeksLabel(campaignWeeks(brief.start,brief.end))}`:''}</dd></div>
+    <div className="sp-ctx-wide"><dt>Dates</dt><dd><span className="sp-range"><span className="sp-d">{formatDate(brief.start)}</span> to <span className="sp-d">{formatDate(brief.end)}</span></span>{campaignWeeks(brief.start,brief.end)>0&&<><span className="sp-sep">{', '}</span><span className="sp-weeks">{weeksLabel(campaignWeeks(brief.start,brief.end))}</span></>}</dd></div>
    </dl>
   </section>
   <div className="sp-live" role="status" aria-live="polite">
