@@ -118,3 +118,14 @@
 .sp-channels>p { margin:0 0 8px; }
 .sp-channels tbody tr:first-child th, .sp-channels tbody tr:first-child td { border-top:1px solid var(--line-mid); }
 .sp-channels+.sp-tactic { margin-top:28px; padding-top:14px; border-top:4px solid var(--text2); }
+
+/* Your brief card: columns are sized in em, so larger text drops to fewer columns instead of squeezing or overflowing.
+   Objectives span two rows in the first column; a date range only breaks between its two dates. */
+@media (min-width:700px) {
+  .sp-context dl { font-size:13px; grid-template-columns:repeat(auto-fit,minmax(max(13em,calc((100% - 64px) / 3)),1fr)); gap:10px 32px; align-items:start; }
+  .sp-context .sp-ctx-wide:first-child { grid-column:auto; grid-row:span 2; }
+  .sp-context .sp-ctx-wide:last-child { grid-column:auto; }
+  .sp-context .sp-d { white-space:nowrap; }
+  .sp-context .sp-sep { display:none; }
+  .sp-context .sp-weeks { display:block; }
+}
