@@ -114,11 +114,10 @@
 .planhead h2:focus{outline:none}
 .sp-live:has(.sp-removed, .sp-banner) { margin:0 0 10px; }
 .sp-context { scroll-margin-top:12px; }
-.sp-banner { margin:0; min-height:44px; box-sizing:border-box; padding:8px 14px; display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; text-align:left; font-size:15px; font-weight:600; color:var(--text); border:1px solid var(--line-strong); border-left:4px solid var(--accent-ink); border-radius:8px; background:var(--card); }
+.sp-banner { margin:0; min-height:44px; box-sizing:border-box; padding:8px 14px; display:flex; align-items:center; justify-content:flex-start; gap:10px; width:100%; text-align:left; font-size:15px; font-weight:600; color:var(--text); border:1px solid var(--line-strong); border-radius:8px; background:var(--card); }
 .sp-banner .pdf-spinner { width:18px; height:18px; }
 .sp-done { animation:sp-updated-fade 3.1s ease forwards; }
 .sp-tick { display:inline-flex; flex:none; color:var(--green); }
-.sp-done { border-left-color:var(--green); }
 .sp-tick svg { stroke:currentColor; }
 @keyframes sp-updated-fade { 0%,70% { opacity:1; } 100% { opacity:0; } }
 .sp-removed { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; padding:10px 14px; border:1px solid var(--accent-line); border-radius:10px; background:rgba(254,202,10,.05); font-size:13px; line-height:1.5; margin:0; }
