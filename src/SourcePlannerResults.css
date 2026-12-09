@@ -113,7 +113,7 @@
 @media(max-width:699px){.sp-tabs{flex-wrap:nowrap}}
 .planhead h2:focus{outline:none}
 .sp-live:has(.sp-removed) { margin:0 0 10px; }
-.sp-context { scroll-margin-top:12px; }
+.sp-context { scroll-margin-top:64px; }
 .sp-banner { position:fixed; z-index:60; top:12px; left:50%; transform:translateX(-50%); pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,.18); margin:0; min-height:44px; box-sizing:border-box; padding:8px 14px; display:flex; align-items:center; justify-content:flex-start; gap:10px; width:min(calc(100vw - 24px), 560px); text-align:left; font-size:15px; font-weight:600; color:var(--text); border:1px solid var(--line-strong); border-radius:8px; background:var(--card); }
 .sp-banner .pdf-spinner { width:18px; height:18px; }
 .sp-done { animation:sp-updated-fade 3.1s ease forwards; }

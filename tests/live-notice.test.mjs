@@ -44,7 +44,7 @@ test('live results tell the user when totals change and when a pick is dropped',
   assert.ok(await p.evaluate(()=>document.querySelector('.sp-context').getBoundingClientRect().top<0),'scrolled past the brief');
   await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].filter(b=>b.getAttribute('aria-pressed')==='true')[0].click());
   await p.waitForFunction(()=>document.querySelector('.sp-banner'));await wait(900);
-  assert.ok(await p.evaluate(()=>{const t=document.querySelector('.sp-context').getBoundingClientRect().top;return t>=-2&&t<innerHeight/2}),'the top of the plan is in view after the update');
+  assert.ok(await p.evaluate(()=>{const t=document.querySelector('.sp-context').getBoundingClientRect().top;return t>=60&&t<innerHeight/2}),'the brief card lands below the floating notice after the update');
   await p.close();
  }
  {
