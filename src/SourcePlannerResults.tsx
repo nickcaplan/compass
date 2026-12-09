@@ -40,7 +40,7 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
  const focusKey=useRef<string|null>(null);
  const lastTotals=useRef<string|null>(null);
  const ctxRef=useRef<HTMLElement|null>(null);
- useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus()}},[choice]);
+ useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus({preventScroll:true})}},[choice]);
  useEffect(()=>{onChoiceChange?.(choice)},[choice,onChoiceChange]);
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
  const objectives=OBJECTIVES.filter(o=>brief.objectives.includes(o.id));
@@ -79,7 +79,7 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
     <table><thead><tr><th scope="col">Recommended channel</th><th scope="col">Rationale</th></tr></thead>
      <tbody>{result.groups.map(g=><tr key={g.tactic}><th scope="row">{g.tactic}</th><td>{g.selected.why_tactic||g.description}</td></tr>)}</tbody></table>
    </section>}
-   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={e=>{e.currentTarget.closest('details')?.removeAttribute('open');focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}}/>})}</div></details>}</section>)}
+   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={()=>{focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n})}}/>})}</div></details>}</section>)}
   </section>})}
  </section>;
 }
