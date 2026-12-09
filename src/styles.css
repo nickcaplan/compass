@@ -727,3 +727,5 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .pdf-tick{display:inline-flex;flex:none;color:var(--green)}
 .pdf-tick svg{stroke:currentColor}
 @media(prefers-reduced-motion:reduce){.pdf-spinner{animation:none;border-color:var(--accent-ink,var(--accent))}}
+
+.planhead { scroll-margin-top:64px; }
