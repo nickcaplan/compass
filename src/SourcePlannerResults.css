@@ -35,7 +35,7 @@
 .sp-alts .sp-options { margin-top:12px; }
 
 /* Compact tactic-led rows (Ben, 27 Nov brief section 2): one row per option, stronger divider between tactics. */
-.sp-tactic { margin-top:20px; padding-top:12px; border-top:3px solid var(--muted); }
+.sp-tactic { margin-top:20px; padding-top:12px; border-top:3px solid var(--muted); scroll-margin-top:16px; }
 .sp-tactic h4 { font-size:20px; margin:0 0 4px; }
 .sp-tactic>p { font-size:13px; color:var(--text2); margin:0 0 12px; }
 .sp-options { display:grid; grid-template-columns:1fr; gap:0; }

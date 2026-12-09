@@ -79,6 +79,8 @@ test('selecting an alternative collapses the list without the page jumping', { t
       assert.equal(await isOpen(0), false, `${width}: the list collapses after a deep pick`);
       const card = await cardRect(0);
       assert.ok(card.top >= -1 && card.bottom <= 801, `${width}: a deep pick lands with the picked card in view (top ${card.top}, bottom ${card.bottom})`);
+      const h4top = await p.evaluate(() => Math.round(document.querySelector('.sp-market:not([hidden]) .sp-tactic h4').getBoundingClientRect().top));
+      assert.ok(h4top >= 0, `${width}: the tactic heading is not clipped at the top of the screen after the glide (top ${h4top}px)`);
       assert.ok(samples.length >= 4, `${width}: the page glides to the picked tactic instead of teleporting (${samples.length} scroll positions: ${samples.slice(0, 5).join(',')}${samples.length > 5 ? ',...' : ''})`);
 
       // case 3 (reduced motion): a deep pick still lands on the picked card,
@@ -93,6 +95,8 @@ test('selecting an alternative collapses the list without the page jumping', { t
       assert.equal(await isOpen(0), false, `${width}: reduced motion - the list collapses after a deep pick`);
       const card3 = await cardRect(0);
       assert.ok(card3.top >= -1 && card3.bottom <= 801, `${width}: reduced motion - a deep pick lands with the picked card in view (top ${card3.top}, bottom ${card3.bottom})`);
+      const h4top3 = await p.evaluate(() => Math.round(document.querySelector('.sp-market:not([hidden]) .sp-tactic h4').getBoundingClientRect().top));
+      assert.ok(h4top3 >= 0, `${width}: reduced motion - the tactic heading is not clipped after the pick (top ${h4top3}px)`);
       await p.close();
     }
   } finally { await browser?.close(); s.kill(); }
