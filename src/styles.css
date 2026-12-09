@@ -730,5 +730,10 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .pdf-tick{display:inline-flex;flex:none;color:var(--green)}
 .pdf-tick svg{stroke:currentColor}
 @media(prefers-reduced-motion:reduce){.pdf-spinner{animation:none;border-color:var(--accent-ink,var(--accent))}}
+/* Nick 9 Dec: once its PDF is downloaded the button stays yellow until the
+   plan changes, so yellow always means "the PDF you have matches the plan". */
+.pdf-report .ghost.pdf-got{background:linear-gradient(100deg,var(--accent),var(--accent2));border-color:transparent;color:var(--on-accent)}
+.pdf-report .ghost.pdf-got .pdf-tick{color:var(--on-accent)}
+.pdf-report .ghost.pdf-got .pdf-spinner{border-color:rgba(20,20,20,.35);border-top-color:var(--on-accent)}
 
 .planhead { scroll-margin-top:64px; }

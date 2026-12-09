@@ -221,6 +221,9 @@ type Stage = 'empty' | 'filling' | 'generating' | 'gate' | 'plan';
 
 function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief; picks?: Record<string, string>; labelled?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // Yellow once the PDF on disk matches what is on screen; a live edit clears it.
+  const contentKey = JSON.stringify([brief, picks ?? null]);
+  const [doneKey, setDoneKey] = useState<string | null>(null);
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (status !== 'ready' && status !== 'error') return;
@@ -238,10 +241,10 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');
-    try { await downloadPlanPdf(brief, picks); setStatus('ready'); } catch { setStatus('error'); }
+    try { await downloadPlanPdf(brief, picks); setStatus('ready'); setDoneKey(contentKey); } catch { setStatus('error'); }
   }
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
-    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
+    <button type="button" className={'ghost' + (doneKey === contentKey ? ' pdf-got' : '')} aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {status === 'error' && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
@@ -1209,7 +1212,7 @@ export default function App() {
     // A single short loader shows that work is happening. Plans are gated
     // behind sign-in: without a session, show the gate first; the brief and
     // generated plan stay intact behind it.
-    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700);
+    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 875);
     return () => window.clearTimeout(id);
   }, [stage, canViewPlan]);
 
