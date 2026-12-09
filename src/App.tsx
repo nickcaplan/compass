@@ -1209,7 +1209,7 @@ export default function App() {
     // A single short loader shows that work is happening. Plans are gated
     // behind sign-in: without a session, show the gate first; the brief and
     // generated plan stay intact behind it.
-    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
+    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 700);
     return () => window.clearTimeout(id);
   }, [stage, canViewPlan]);
 
