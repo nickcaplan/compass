@@ -43,6 +43,13 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       assert.equal(await p.$eval('.secondary .pdf-report [role=status]', e => e.textContent), 'PDF ready', `${width}: screen readers still hear that it is ready`);
       assert.equal(await p.$('.secondary .pdf-report .pdf-spinner'), null, `${width}: spinner gone once ready`);
       assert.notEqual(await p.$eval('.secondary .pdf-report .pdf-tick svg', e => getComputedStyle(e).stroke), 'none', `${width}: tick is drawn`);
+      assert.ok(await p.$eval('.secondary .pdf-report button', e => e.classList.contains('pdf-got')), `${width}: the button turns yellow once the PDF is ready`);
+      assert.match(await p.$eval('.secondary .pdf-report button', e => getComputedStyle(e).backgroundImage), /linear-gradient/, `${width}: the yellow is the accent gradient`);
+      await delay(250);
+      assert.equal(await p.$eval('.secondary .pdf-report button', e => getComputedStyle(e).color), 'rgb(20, 20, 20)', `${width}: dark text on the yellow`);
+      await delay(3300);
+      assert.ok(await p.$eval('.secondary .pdf-report button', e => e.classList.contains('pdf-got')), `${width}: still yellow after the ready state clears`);
+      assert.equal(await p.$eval('.secondary .pdf-report [role=status]', e => e.textContent), '', `${width}: the ready message itself still clears`);
       await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
       await p.evaluate(() => { const s = document.createElement('span'); s.className = 'pdf-spinner'; s.id = 'probe'; document.body.append(s); });
       assert.equal(await p.$eval('#probe', e => getComputedStyle(e).animationName), 'none', `${width}: reduced motion stops the spinner`);
@@ -60,6 +67,9 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       assert.ok(ok, `${width}: a real PDF was written`);
       for (const f of await readdir(dir)) await rm(join(dir, f), { force: true });
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${width}: no overflow`);
+      // an edit to the brief makes the downloaded copy stale, so the yellow clears
+      await p.evaluate(() => [...document.querySelectorAll('.audience-pills .pill')].find(b => b.getAttribute('aria-pressed') === 'false').click());
+      await p.waitForFunction(() => !document.querySelector('.secondary .pdf-report button').classList.contains('pdf-got'), { timeout: 5000 });
       await p.close();
     }
   } finally { await browser?.close(); server.kill(); await rm(dir, { recursive: true, force: true }); }

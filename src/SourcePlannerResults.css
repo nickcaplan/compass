@@ -112,6 +112,18 @@
 .sp-tabs~.sp-market { margin-top:8px; padding-top:12px; border-top:0; }
 @media(max-width:699px){.sp-tabs{flex-wrap:nowrap}}
 .planhead h2:focus{outline:none}
+.sp-live:has(.sp-removed) { margin:0 0 10px; }
+.sp-context { scroll-margin-top:64px; }
+.sp-banner { position:fixed; z-index:60; top:12px; left:50%; transform:translateX(-50%); pointer-events:none; box-shadow:0 4px 16px rgba(0,0,0,.18); margin:0; min-height:44px; box-sizing:border-box; padding:8px 14px; display:flex; align-items:center; justify-content:flex-start; gap:10px; width:min(calc(100vw - 24px), 560px); text-align:left; font-size:15px; font-weight:600; color:var(--text); border:1px solid var(--line-strong); border-radius:8px; background:var(--card); }
+.sp-banner .pdf-spinner { width:18px; height:18px; }
+.sp-done { animation:sp-updated-fade 3.1s ease forwards; }
+.sp-tick { display:inline-flex; flex:none; color:var(--green); }
+.sp-tick svg { stroke:currentColor; }
+@keyframes sp-updated-fade { 0%,70% { opacity:1; } 100% { opacity:0; } }
+.sp-removed { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; padding:10px 14px; border:1px solid var(--accent-line); border-radius:10px; background:rgba(254,202,10,.05); font-size:13px; line-height:1.5; margin:0; }
+.sp-removed p { margin:0; flex:1 1 240px; min-width:0; }
+.sp-removed-x { flex:none; min-height:44px; min-width:44px; background:none; border:1px solid var(--line-strong); color:var(--text); border-radius:8px; padding:4px 14px; font:inherit; font-size:13px; cursor:pointer; }
+@media(prefers-reduced-motion:reduce){ .sp-done { animation:none; } }
 
 /* Ben, 7 Dec: the strategic rationale sits in its own box with a different background, and a clear break before the media options. */
 .sp-channels { margin:12px 0 0; padding:12px 14px; background:var(--inset); border:1px solid var(--line); border-radius:10px; }

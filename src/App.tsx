@@ -200,7 +200,6 @@ import {
   OBJECTIVES,
   answeredCount,
   campaignWeeks,
-  checklistFor,
   demoBrief,
   kpisForObjectives,
   endBeforeStart,
@@ -222,6 +221,9 @@ type Stage = 'empty' | 'filling' | 'generating' | 'gate' | 'plan';
 
 function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief; picks?: Record<string, string>; labelled?: boolean }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  // Yellow once the PDF on disk matches what is on screen; a live edit clears it.
+  const contentKey = JSON.stringify([brief, picks ?? null]);
+  const [doneKey, setDoneKey] = useState<string | null>(null);
   const wrap = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (status !== 'ready' && status !== 'error') return;
@@ -239,10 +241,10 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');
-    try { await downloadPlanPdf(brief, picks); setStatus('ready'); } catch { setStatus('error'); }
+    try { await downloadPlanPdf(brief, picks); setStatus('ready'); setDoneKey(contentKey); } catch { setStatus('error'); }
   }
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
-    <button type="button" className="ghost" aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
+    <button type="button" className={'ghost' + (doneKey === contentKey ? ' pdf-got' : '')} aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {status === 'error' && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
@@ -648,16 +650,16 @@ export default function App() {
   const [brief, setBrief] = useState<Brief>(freshBrief);
   const editBaseline = useRef<Brief | null>(null);
   const [submittedBrief, setSubmittedBrief] = useState<Brief | null>(null);
+  const [planRun, setPlanRun] = useState(0);
   const [budgetText, setBudgetText] = useState('');
   const [stage, setStage] = useState<Stage>('empty');
   // The results fade in only the first time they appear after Generate. Revisits, returning tabs and reopened plans show them at once.
   const [fadeResults, setFadeResults] = useState(false);
   useEffect(() => {
     if (!fadeResults || (stage !== 'plan' && stage !== 'gate')) return;
-    const timer = window.setTimeout(() => setFadeResults(false), 800);
+    const timer = window.setTimeout(() => setFadeResults(false), 1100);
     return () => window.clearTimeout(timer);
   }, [fadeResults, stage]);
-  const [ticks, setTicks] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return window.localStorage.getItem('compass-theme') === 'light' ? 'light' : 'dark';
@@ -1156,6 +1158,14 @@ export default function App() {
   ].filter((answer): answer is string => Boolean(answer)) : [];
   const legacyNameUnchanged = editingSaved && brief.name === editBaseline.current?.name && brief.name.length > 80;
   const nameTooLong = brief.name.length > 80 && !legacyNameUnchanged;
+  // The results follow the brief live: once the brief is complete enough to
+  // generate, every edit (objective, KPI, market, audience, budget, dates)
+  // updates the options and totals straight away. Only an incomplete or
+  // invalid brief keeps the last results faded until it is fixed. Saved plans
+  // ignore KPI-only differences, as before: older plans kept hand-picked KPIs.
+  const liveEdit = stage === 'plan' && submittedBrief !== null && !savedBriefReadOnly && count >= 6 && !nameTooLong
+    && (briefValues(brief) !== briefValues(submittedBrief) || (savedEntry === null && JSON.stringify(brief.kpis) !== JSON.stringify(submittedBrief.kpis)));
+  useLayoutEffect(() => { if (liveEdit) setSubmittedBrief(brief); }, [liveEdit, brief]);
 
   useEffect(() => {
     if (stage === 'empty' || stage === 'filling') {
@@ -1164,8 +1174,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownCount]);
 
-  const generationChecklist = !savedEntry ? ['Reading exact market and objective source rows', 'Matching your audience and KPIs to each option', 'Comparing costs and expected results', 'Grouping source options by tactic'] : checklistFor(viewBrief);
-  const genSteps = generationChecklist.length;
 
   // Saving swaps the tall form for a compact read-only brief, shortening the
   // page. Without correction the plan visibly jumps; keep it pinned to its
@@ -1201,29 +1209,12 @@ export default function App() {
 
   useEffect(() => {
     if (stage !== 'generating') return;
-    setTicks(0);
-    // Reduced motion skips the staged progress theatre: the plan is ready
-    // as soon as it computes, with no animated checklist to sit through.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTicks(genSteps);
-      return;
-    }
-    const interval = window.setInterval(() => {
-      setTicks((t) => Math.min(t + 1, genSteps));
-    }, 950);
-    return () => window.clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage]);
-
-  useEffect(() => {
-    if (stage !== 'generating') return;
-    if (ticks < genSteps) return;
-    // Plans are gated behind sign-in: without a session, show the gate
-    // first; the brief and generated plan stay intact behind it.
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), reduce ? 0 : 500);
+    // A single short loader shows that work is happening. Plans are gated
+    // behind sign-in: without a session, show the gate first; the brief and
+    // generated plan stay intact behind it.
+    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 875);
     return () => window.clearTimeout(id);
-  }, [stage, ticks, genSteps, canViewPlan]);
+  }, [stage, canViewPlan]);
 
   function showToast(message: string) {
     setToast(message);
@@ -1360,6 +1351,7 @@ export default function App() {
     if (count < 6) return;
     clearCue();
     setSubmittedBrief(brief);
+    setPlanRun(n => n + 1);
     setHasGenerated(true);
     setFadeResults(true);
     setStage('generating');
@@ -2317,20 +2309,8 @@ export default function App() {
                 <span className="chip">{usd(viewBrief.budget ?? 0)}</span>
                 <span className="chip">{weeksLabel(viewWeeks)}</span>
               </div>
-              <div className="check">
-                {generationChecklist.map((item, i) =>
-                  i < ticks ? (
-                    <div className="row" key={item}>
-                      <span className="tick">&#10003;</span>
-                      {item}
-                    </div>
-                  ) : (
-                    <div className="row pending" key={item}>
-                      <span className="dot" />
-                      {item}
-                    </div>
-                  ),
-                )}
+              <div className="check" role="status">
+                <div className="row"><span className="pdf-spinner" aria-hidden="true" />Building your plan...</div>
               </div>
               <SkeletonBlock />
             </>
@@ -2360,11 +2340,10 @@ export default function App() {
               </div>
               {editsNotGenerated && (
                 <div className="stale-bar">
-                  <p className="stale-plan-note" role="status">{editingSaved ? 'Your brief has changed. These figures are from your previous plan. Regenerate your plan to include your latest changes before saving.' : 'Your brief has changed. These source options are from your previous brief. Generate again to include your latest changes.'}</p>
-                  <button type="button" className="regen-top" onClick={() => { focusPlanHeading.current = true; generate(); }} disabled={count < 6 || nameTooLong}>Regenerate my plan <span aria-hidden="true">&rarr;</span></button>
+                  <p className="stale-plan-note" role="status">{editingSaved ? 'Your brief is incomplete, so these figures are from your last complete brief. Finish the brief and they update before you can save.' : 'Your brief is incomplete, so these source options are from your last complete brief. Finish the brief and they update.'}</p>
                 </div>
               )}
-              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults brief={viewBrief} onChoiceChange={setOptionPicks}/></Suspense></div>
+              <div className={editsNotGenerated ? 'sp-stale' : undefined} inert={editsNotGenerated}><Suspense fallback={<p role="status">Loading source options...</p>}><SourcePlannerResults key={planRun} brief={viewBrief} onChoiceChange={setOptionPicks}/></Suspense></div>
               <div className="cta">
                 <div>
                   <b>A Hybrid House specialist can pick it up from here.</b>

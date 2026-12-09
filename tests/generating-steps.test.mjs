@@ -4,8 +4,8 @@ import test from 'node:test';
 import puppeteer from 'puppeteer-core';
 import { seedPlannerFixture } from './planner-auth-fixture.mjs';
 
-// The Building your plan screen lists plain steps, not the old review/currency wording.
-test('Building your plan shows the new steps and not the removed ones', { timeout: 90000 }, async () => {
+// The Building your plan screen shows one short loader, not a list of steps.
+test('Building your plan shows a single loader and no step list', { timeout: 90000 }, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
   let browser;
   try {
@@ -21,8 +21,10 @@ test('Building your plan shows the new steps and not the removed ones', { timeou
     await p.waitForFunction(() => document.body.innerText.includes('Building your plan'), { timeout: 30000 });
     await p.waitForSelector('.check', { timeout: 30000 });
     const text = await p.$eval('.check', e => e.innerText);
-    for (const want of ['Reading exact market and objective source rows', 'Matching your audience and KPIs to each option', 'Comparing costs and expected results', 'Grouping source options by tactic']) assert.ok(text.includes(want), `shows: ${want}`);
-    for (const gone of ['Excluding rows that require review', 'Keeping whole source packages and their currencies']) assert.ok(!text.includes(gone), `no longer shows: ${gone}`);
-    assert.equal((text.match(/\n/g) ?? []).length + 1 >= 4, true);
+    assert.match(text, /Building your plan\.\.\./);
+    assert.ok(await p.$('.check .pdf-spinner'), 'with a spinner');
+    assert.equal(await p.$$eval('.check .row', r => r.length), 1, 'one row, no bullets');
+    for (const gone of ['Reading exact market', 'Matching your audience', 'Comparing costs', 'Grouping source options', 'Excluding rows that require review', 'Keeping whole source packages and their currencies']) assert.ok(!text.includes(gone), `no longer shows: ${gone}`);
+    await p.waitForSelector('.sp-option', { timeout: 10000 });
   } finally { await browser?.close(); server.kill(); }
 });

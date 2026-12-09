@@ -185,7 +185,7 @@ footer{padding:24px 0 40px;font-size:11.5px;font-family:Roboto,system-ui,sans-se
 @keyframes skelsweep{0%{background-position:130% 0}100%{background-position:-130% 0}}
 .skel{border-radius:12px;background:linear-gradient(100deg,var(--skel1),var(--skel2) 45%,var(--skel1));background-size:220% 100%;border:1px solid var(--line);animation:skelsweep 1.8s ease-in-out infinite}
 @keyframes planin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.planin{animation:planin .55s ease-out both}
+.planin{animation:planin 1s ease-out both}
 .planin.planin-still{animation:none}
 .skelrow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
 .skel.h14{height:64px}
@@ -200,6 +200,8 @@ footer{padding:24px 0 40px;font-size:11.5px;font-family:Roboto,system-ui,sans-se
 .prog .fill{height:100%;border-radius:999px;background:linear-gradient(100deg,var(--accent),var(--accent2));transition:width .3s ease}
 .prog .t{font-family:Roboto,system-ui,sans-serif;font-size:11.5px;color:var(--muted);white-space:nowrap}
 .check{display:grid;gap:12px;margin:8px 0 22px}
+.check{animation:loaderin .2s ease-out both}
+@keyframes loaderin{from{opacity:0}to{opacity:1}}
 .check .row{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--text2)}
 .check .tick{width:22px;height:22px;border-radius:50%;background:var(--green-bg);color:var(--green);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex:none}
 .check .row.pending{color:var(--muted)}
@@ -292,6 +294,7 @@ input.ctl{color:var(--text)}
 @media (prefers-reduced-motion:reduce){
   .skel{animation:none}
   .planin{animation:none}
+  .check{animation:none}
   .check .dot{animation:none}
   .prog .fill{transition:none}
   .gen.cue{animation:none;outline:3px solid var(--accent-ink);outline-offset:3px}
@@ -727,3 +730,10 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .pdf-tick{display:inline-flex;flex:none;color:var(--green)}
 .pdf-tick svg{stroke:currentColor}
 @media(prefers-reduced-motion:reduce){.pdf-spinner{animation:none;border-color:var(--accent-ink,var(--accent))}}
+/* Nick 9 Dec: once its PDF is downloaded the button stays yellow until the
+   plan changes, so yellow always means "the PDF you have matches the plan". */
+.pdf-report .ghost.pdf-got{background:linear-gradient(100deg,var(--accent),var(--accent2));border-color:transparent;color:var(--on-accent)}
+.pdf-report .ghost.pdf-got .pdf-tick{color:var(--on-accent)}
+.pdf-report .ghost.pdf-got .pdf-spinner{border-color:rgba(20,20,20,.35);border-top-color:var(--on-accent)}
+
+.planhead { scroll-margin-top:64px; }
