@@ -19,7 +19,7 @@ test('live results tell the user when totals change and when a pick is dropped',
  try{
  const url=await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Server timeout')),10000);let out='';s.stdout.on('data',d=>{out+=d;const m=out.match(/http:\/\/127\.0\.0\.1:\d+\//);if(m){clearTimeout(t);resolve(m[0])}})});
  browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
- const notice=p=>p.$eval('.sp-live',e=>({role:e.getAttribute('role'),live:e.getAttribute('aria-live'),updated:document.querySelector('.sp-chip .sp-updated')?.textContent||null,removed:[...e.querySelectorAll('.sp-removed p')].map(x=>x.textContent)}));
+ const notice=p=>p.$eval('.sp-live',e=>({role:e.getAttribute('role'),live:e.getAttribute('aria-live'),updated:document.querySelector('.sp-banner')?.textContent||null,removed:[...e.querySelectorAll('.sp-removed p')].map(x=>x.textContent)}));
  {
   const p=await open(browser,url,1440,['UK','France']);
   let n=await notice(p);assert.deepEqual([n.role,n.live,n.updated,n.removed],['status','polite',null,[]],'nothing announced for a fresh result');
@@ -33,12 +33,18 @@ test('live results tell the user when totals change and when a pick is dropped',
   await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].find(b=>b.getAttribute('aria-pressed')==='false').click());
   await p.waitForFunction(()=>document.querySelector('.sp-updating'));assert.equal((await notice(p)).updated,'Updating your plan...','a half second "updating" state first');
   assert.ok(await p.$('.sp-updating .pdf-spinner'),'with a spinner');
-  assert.equal(await tabsTop(),top0,'the updating line does not push the tabs down');
-  await p.waitForFunction(()=>document.querySelector('.sp-done'),{timeout:2000});assert.equal((await notice(p)).updated,'Updated for your brief');
+  const up=await tabsTop();assert.ok(up>top0,'the banner sits in the flow under the brief card, full width and left aligned');assert.ok(await p.$eval('.sp-banner',e=>{const r=e.getBoundingClientRect(),c=document.querySelector('.sp-context').getBoundingClientRect();return Math.abs(r.left-c.left)<2&&Math.abs(r.width-c.width)<2}),'full width');
+  await p.waitForFunction(()=>document.querySelector('.sp-done'),{timeout:2000});assert.equal((await notice(p)).updated,'Plan updated');
   assert.ok(await p.$('.sp-done .sp-tick svg'),'then a tick');
-  assert.equal(await tabsTop(),top0,'the notice does not push the tabs down');assert.equal(await p.evaluate(()=>document.querySelector('.sp-live').getBoundingClientRect().height),0,'no reserved whitespace');
-  await p.waitForFunction(()=>!document.querySelector('.sp-updated'),{timeout:6000});
-  assert.equal(await tabsTop(),top0,'the tabs do not jump when the notice fades');
+  assert.equal(await tabsTop(),up,'the banner keeps the same height from updating to updated');
+  await p.waitForFunction(()=>!document.querySelector('.sp-banner'),{timeout:6000});assert.equal(await p.evaluate(()=>document.querySelector('.sp-live').getBoundingClientRect().height),0,'no reserved whitespace once it is gone');
+  assert.equal(await tabsTop(),top0,'the tabs return to where they were');
+  // an update while scrolled down brings the top of the plan back into view
+  await p.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));await wait(300);
+  assert.ok(await p.evaluate(()=>document.querySelector('.sp-context').getBoundingClientRect().top<0),'scrolled past the brief');
+  await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].filter(b=>b.getAttribute('aria-pressed')==='true')[0].click());
+  await p.waitForFunction(()=>document.querySelector('.sp-banner'));await wait(900);
+  assert.ok(await p.evaluate(()=>{const t=document.querySelector('.sp-context').getBoundingClientRect().top;return t>=-2&&t<innerHeight/2}),'the top of the plan is in view after the update');
   await p.close();
  }
  {
@@ -53,7 +59,7 @@ test('live results tell the user when totals change and when a pick is dropped',
   await click(p,'UK');await p.waitForFunction(()=>!document.querySelector('.sp-removed'),{timeout:4000});
   await pick(p);await click(p,'UK');await p.waitForSelector('.sp-removed');
   await p.locator('.sp-removed-x').click();assert.equal(await p.$('.sp-removed'),null);
-  await wait(300);assert.equal(await p.$('.sp-updated'),null,'dismissing the message inside the update window does not bring the updated line back');
+  await wait(300);assert.equal(await p.$('.sp-banner'),null,'dismissing the message inside the update window does not bring the updated line back');
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no sideways scroll with the message');
   await p.close();
  }

@@ -200,7 +200,6 @@ import {
   OBJECTIVES,
   answeredCount,
   campaignWeeks,
-  checklistFor,
   demoBrief,
   kpisForObjectives,
   endBeforeStart,
@@ -658,7 +657,6 @@ export default function App() {
     const timer = window.setTimeout(() => setFadeResults(false), 800);
     return () => window.clearTimeout(timer);
   }, [fadeResults, stage]);
-  const [ticks, setTicks] = useState(0);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       return window.localStorage.getItem('compass-theme') === 'light' ? 'light' : 'dark';
@@ -1173,8 +1171,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ownCount]);
 
-  const generationChecklist = !savedEntry ? ['Reading exact market and objective source rows', 'Matching your audience and KPIs to each option', 'Comparing costs and expected results', 'Grouping source options by tactic'] : checklistFor(viewBrief);
-  const genSteps = generationChecklist.length;
 
   // Saving swaps the tall form for a compact read-only brief, shortening the
   // page. Without correction the plan visibly jumps; keep it pinned to its
@@ -1210,29 +1206,12 @@ export default function App() {
 
   useEffect(() => {
     if (stage !== 'generating') return;
-    setTicks(0);
-    // Reduced motion skips the staged progress theatre: the plan is ready
-    // as soon as it computes, with no animated checklist to sit through.
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setTicks(genSteps);
-      return;
-    }
-    const interval = window.setInterval(() => {
-      setTicks((t) => Math.min(t + 1, genSteps));
-    }, Math.max(40, Math.floor(400 / Math.max(1, genSteps))));
-    return () => window.clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage]);
-
-  useEffect(() => {
-    if (stage !== 'generating') return;
-    if (ticks < genSteps) return;
-    // Plans are gated behind sign-in: without a session, show the gate
-    // first; the brief and generated plan stay intact behind it.
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), reduce ? 0 : 100);
+    // A single short loader shows that work is happening. Plans are gated
+    // behind sign-in: without a session, show the gate first; the brief and
+    // generated plan stay intact behind it.
+    const id = window.setTimeout(() => setStage(canViewPlan ? 'plan' : 'gate'), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 500);
     return () => window.clearTimeout(id);
-  }, [stage, ticks, genSteps, canViewPlan]);
+  }, [stage, canViewPlan]);
 
   function showToast(message: string) {
     setToast(message);
@@ -2327,20 +2306,8 @@ export default function App() {
                 <span className="chip">{usd(viewBrief.budget ?? 0)}</span>
                 <span className="chip">{weeksLabel(viewWeeks)}</span>
               </div>
-              <div className="check">
-                {generationChecklist.map((item, i) =>
-                  i < ticks ? (
-                    <div className="row" key={item}>
-                      <span className="tick">&#10003;</span>
-                      {item}
-                    </div>
-                  ) : (
-                    <div className="row pending" key={item}>
-                      <span className="dot" />
-                      {item}
-                    </div>
-                  ),
-                )}
+              <div className="check" role="status">
+                <div className="row"><span className="pdf-spinner" aria-hidden="true" />Building your plan...</div>
               </div>
               <SkeletonBlock />
             </>

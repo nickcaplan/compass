@@ -39,6 +39,7 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
  const [phase,setPhase]=useState<'idle'|'updating'|'done'>('idle');
  const focusKey=useRef<string|null>(null);
  const lastTotals=useRef<string|null>(null);
+ const ctxRef=useRef<HTMLElement|null>(null);
  useEffect(()=>{if(focusKey.current){const k=focusKey.current;focusKey.current=null;document.querySelector<HTMLElement>(`[data-sp-key="${CSS.escape(k)}"] .sp-selected h5`)?.focus()}},[choice]);
  useEffect(()=>{onChoiceChange?.(choice)},[choice,onChoiceChange]);
  const markets=MARKETS.filter(m=>brief.markets?.includes(m.id));
@@ -48,13 +49,11 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
  const offeredKeys=views.flatMap(v=>v.groups.map(g=>g.key)).join('\n');
  useEffect(()=>{const offered=new Set(offeredKeys.split('\n'));const options=new Map(views.flatMap(v=>v.groups.map(g=>[g.key,new Set([g.selected,...g.alternatives].map(o=>o.id))] as const)));const gone:{key:string;text:string;optId?:string}[]=[];for(const [k,id] of Object.entries(choice)){const [mid,...rest]=k.split('|');const tactic=rest.join('|');const label=MARKETS.find(m=>m.id===mid)?.label??mid;if(!offered.has(k))gone.push({key:k,text:markets.some(m=>m.id===mid)?`Your pick for ${tactic} in ${label} was removed because ${tactic} is no longer offered for this brief.`:`Your pick for ${tactic} in ${label} was removed because ${label} is no longer in your brief.`});else if(!options.get(k)?.has(id))gone.push({key:k,optId:id,text:`Your pick for ${tactic} in ${label} was removed because that option no longer matches your brief.`})}const dead=new Set(gone.map(x=>x.key));if(dead.size)setChoice(c=>Object.fromEntries(Object.entries(c).filter(([k])=>!dead.has(k))));const still=(x:{key:string;optId?:string})=>x.optId?!options.get(x.key)?.has(x.optId):!offered.has(x.key);setRemoved(r=>{const keep=r.filter(x=>!dead.has(x.key)&&still(x));return keep.length===r.length&&gone.length===0?r:[...keep,...gone]})},[offeredKeys,optionsKey]);
  const totalsKey=views.map(v=>v.m.id+':'+v.result.selectedCount+':'+v.groups.reduce((sum,g)=>sum+g.selected.estimated_source_cost,0)).join('|');
- useEffect(()=>{if(lastTotals.current===null){lastTotals.current=totalsKey;return}if(lastTotals.current===totalsKey)return;lastTotals.current=totalsKey;setPhase('updating');const t1=window.setTimeout(()=>setPhase('done'),500);const t2=window.setTimeout(()=>setPhase('idle'),3600);return()=>{window.clearTimeout(t1);window.clearTimeout(t2)}},[totalsKey]);
+ useEffect(()=>{if(lastTotals.current===null){lastTotals.current=totalsKey;return}if(lastTotals.current===totalsKey)return;lastTotals.current=totalsKey;setPhase('updating');{const el=ctxRef.current;if(el&&el.getBoundingClientRect().top<0)el.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}const t1=window.setTimeout(()=>setPhase('done'),500);const t2=window.setTimeout(()=>setPhase('idle'),3600);return()=>{window.clearTimeout(t1);window.clearTimeout(t2)}},[totalsKey]);
  const activeId=markets.some(m=>m.id===tabId)?tabId:markets[0]?.id;
  function onTabKey(e:React.KeyboardEvent){const i=markets.findIndex(m=>m.id===activeId);let n=i;if(e.key==='ArrowRight')n=(i+1)%markets.length;else if(e.key==='ArrowLeft')n=(i-1+markets.length)%markets.length;else if(e.key==='Home')n=0;else if(e.key==='End')n=markets.length-1;else return;e.preventDefault();setTabId(markets[n].id);requestAnimationFrame(()=>document.getElementById(`sp-tab-${markets[n].id}`)?.focus())}
  return <section className="sp-results" aria-label="Source options">
-  <section className="sp-context" aria-label="Your submitted brief">
-   <div className="sp-chip" role="status" aria-live="polite">{phase==='updating'&&<p className="sp-updated sp-updating"><span className="pdf-spinner" aria-hidden="true"/>Updating your plan...</p>}
-   {phase==='done'&&<p className="sp-updated sp-done"><span className="sp-tick" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Updated for your brief</p>}</div>
+  <section className="sp-context" ref={ctxRef} aria-label="Your submitted brief">
    <h3><span className="sp-context-label">Your brief</span>{" "}{brief.name || 'Untitled campaign'}</h3>
    <dl>
     <div className="sp-ctx-wide"><dt>Objective and KPI</dt><dd>{objectives.length===0?'-':<ul className="sp-ctx-pairs">{objectives.map(o=>{const kpis=o.kpis.filter(k=>brief.kpis.includes(k));return <li key={o.id}><b>{o.label}</b>{': '}{kpis.length?kpis.join(', '):'-'}</li>;})}</ul>}</dd></div>
@@ -65,6 +64,8 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
    </dl>
   </section>
   <div className="sp-live" role="status" aria-live="polite">
+   {phase==='updating'&&<p className="sp-banner sp-updating"><span className="pdf-spinner" aria-hidden="true"/>Updating your plan...</p>}
+   {phase==='done'&&<p className="sp-banner sp-done"><span className="sp-tick" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Plan updated</p>}
       {removed.length>0&&<div className="sp-removed">{removed.map(r=><p key={r.key}>{r.text}</p>)}<button type="button" className="sp-removed-x" onClick={()=>{setRemoved([]);setPhase('idle')}}>Dismiss</button></div>}
   </div>
   {markets.length===0&&<p role="status">Choose a market in your brief. No substitute market has been used.</p>}
