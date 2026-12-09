@@ -8,10 +8,12 @@ import { seedPlannerFixture, handleFixtureAuthRequest } from './planner-auth-fix
 // Nick 9 Dec: on desktop, selecting an alternative tactic option made the page
 // jump (felt as layout shift on the left column). The cause: the pick collapsed
 // the alternatives list out from under the scroll position, so the browser
-// clamped the scroll to the new page bottom and the whole viewport jumped. The
-// list now stays open after a pick (the chosen card and the list update in
-// place), and the focus management after a pick must not scroll either.
-test('selecting an alternative moves focus but never scrolls the page', { timeout: 120000 }, async () => {
+// clamped the scroll instantly and the whole viewport teleported. The list
+// still collapses after a pick (Nick: the user moves on to the next one), but
+// when the collapse would move the view, the pick now scrolls deliberately to
+// the picked tactic: a smooth glide, instant only for reduced motion. When the
+// collapse cannot move the view, nothing scrolls at all.
+test('selecting an alternative collapses the list without the page jumping', { timeout: 120000 }, async () => {
   const s = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
   let browser;
   try {
@@ -20,6 +22,7 @@ test('selecting an alternative moves focus but never scrolls the page', { timeou
       s.stdout.on('data', c => { out += c.toString(); const m = out.match(/http:\/\/127\.0\.0\.1:\d+\//); if (m) { clearTimeout(t); resolve(m[0]); } });
     });
     browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+    const motion = (p, v) => p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: v }]);
     for (const width of [1440, 390]) {
       const p = await (await browser.createBrowserContext()).newPage();
       await p.setViewport({ width, height: 800 });
@@ -33,20 +36,63 @@ test('selecting an alternative moves focus but never scrolls the page', { timeou
       await p.locator('#f-budget').fill('60000');
       await p.evaluate(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; for (const [el, val] of [...document.querySelectorAll('input[type=date]')].map((e, i) => [e, i ? '2027-03-31' : '2027-01-01'])) { set.call(el, val); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } });
       await p.locator('button.gen').click(); await p.waitForSelector('.sp-option'); await wait(1200);
-      // the dropdown open with the chosen card scrolled just out of view above it,
-      // like Nick clicking through the alternatives on desktop
-      await p.evaluate(() => { document.querySelector('.sp-market:not([hidden]) .sp-alts').open = true; });
+      const alts = i => `[...document.querySelectorAll('.sp-market:not([hidden]) .sp-alts')][${i}]`;
+      const pickIn = i => p.evaluate(sel => { const d = eval(sel); [...d.querySelectorAll('.sp-select')].find(x => /^\s*Select\s*$/.test(x.textContent)).click(); }, alts(i));
+      const isOpen = i => p.evaluate(sel => eval(sel).open, alts(i));
+      const cardRect = i => p.evaluate(i => { const r = [...document.querySelectorAll('.sp-market:not([hidden]) .sp-tactic')][i].querySelector('.sp-selected').getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom) }; }, i);
+
+      // case 1 (reduced motion): viewing the summary region, not scrolled into
+      // the list and within the page length the collapse leaves behind. The
+      // collapse must not move what is on screen at all.
+      await motion(p, 'reduce');
+      await p.evaluate(sel => { eval(sel).open = true; }, alts(0));
       await wait(300);
-      await p.evaluate(() => { const h5 = document.querySelector('.sp-market:not([hidden]) .sp-selected h5'); window.scrollTo(0, h5.getBoundingClientRect().bottom + window.scrollY + 20); });
+      await p.evaluate(sel => { const d = eval(sel); const sum = d.querySelector('summary'); const contentH = d.getBoundingClientRect().height - sum.getBoundingClientRect().height; const maxAfter = document.documentElement.scrollHeight - contentH - innerHeight; const sumDocTop = sum.getBoundingClientRect().top + window.scrollY; window.scrollTo(0, Math.min(sumDocTop - 300, maxAfter)); }, alts(0));
       await wait(300);
-      assert.ok(await p.evaluate(() => document.querySelector('.sp-market:not([hidden]) .sp-selected h5').getBoundingClientRect().bottom < 0), `${width}: setup - the chosen card is above the viewport`);
-      const top0 = await p.evaluate(() => document.querySelector('.sp-market:not([hidden]) .sp-alts>summary').getBoundingClientRect().top);
-      await p.evaluate(() => { [...document.querySelectorAll('.sp-market:not([hidden]) .sp-alts .sp-select')].find(x => /^\s*Select\s*$/.test(x.textContent)).click(); });
+      assert.ok(await p.evaluate(sel => { const t = eval(sel).querySelector('summary').getBoundingClientRect().top; return t > 0 && t < innerHeight; }, alts(0)), `${width}: setup - the summary is in view`);
+      const top0 = await p.evaluate(sel => eval(sel).querySelector('summary').getBoundingClientRect().top, alts(0));
+      await pickIn(0);
       await wait(700);
-      const top1 = await p.evaluate(() => document.querySelector('.sp-market:not([hidden]) .sp-alts>summary').getBoundingClientRect().top);
-      assert.ok(Math.abs(top1 - top0) <= 2, `${width}: what is on screen does not jump when an alternative is selected (moved ${Math.round(top1 - top0)}px)`);
-      assert.ok(await p.evaluate(() => document.querySelector('.sp-market:not([hidden]) .sp-alts').open), `${width}: the alternatives stay open after a pick, so the page cannot collapse under the scroll position`);
-      await p.waitForFunction(() => document.activeElement && document.activeElement.closest('.sp-selected'), { timeout: 3000 });
+      assert.equal(await isOpen(0), false, `${width}: the list collapses after a pick`);
+      const top1 = await p.evaluate(sel => eval(sel).querySelector('summary').getBoundingClientRect().top, alts(0));
+      assert.ok(Math.abs(top1 - top0) <= 2, `${width}: when the collapse cannot move the view, nothing scrolls (moved ${Math.round(top1 - top0)}px)`);
+      await p.waitForFunction(() => document.activeElement && document.activeElement.closest('.sp-selected'), { timeout: 3000 }, );
+
+      // case 2 (full motion): scrolled deep into the list, like Nick clicking
+      // through the alternatives on desktop. The collapse must not teleport
+      // the viewport; the page glides to the picked tactic and lands with its
+      // card in view.
+      await motion(p, 'no-preference');
+      await p.evaluate(sel => { eval(sel).open = true; }, alts(0));
+      await wait(300);
+      await p.evaluate(sel => { const d = eval(sel); const sel2 = [...d.querySelectorAll('.sp-select')].filter(x => /^\s*Select\s*$/.test(x.textContent)); sel2[Math.floor(sel2.length / 2)].scrollIntoView({ block: 'center' }); }, alts(0));
+      await wait(300);
+      assert.ok(await p.evaluate(sel => { const sum = eval(sel).querySelector('summary'); return window.scrollY > sum.getBoundingClientRect().top + window.scrollY; }, alts(0)), `${width}: setup - the scroll position is inside the list`);
+      const samples = await p.evaluate(sel => new Promise(resolve => {
+        const ys = [Math.round(window.scrollY)];
+        const t0 = performance.now();
+        const loop = () => { const y = Math.round(window.scrollY); if (y !== ys[ys.length - 1]) ys.push(y); if (performance.now() - t0 < 1500) requestAnimationFrame(loop); else resolve(ys); };
+        requestAnimationFrame(loop);
+        const d = eval(sel); [...d.querySelectorAll('.sp-select')].find(x => /^\s*Select\s*$/.test(x.textContent)).click();
+      }), alts(0));
+      await wait(400);
+      assert.equal(await isOpen(0), false, `${width}: the list collapses after a deep pick`);
+      const card = await cardRect(0);
+      assert.ok(card.top >= -1 && card.bottom <= 801, `${width}: a deep pick lands with the picked card in view (top ${card.top}, bottom ${card.bottom})`);
+      assert.ok(samples.length >= 4, `${width}: the page glides to the picked tactic instead of teleporting (${samples.length} scroll positions: ${samples.slice(0, 5).join(',')}${samples.length > 5 ? ',...' : ''})`);
+
+      // case 3 (reduced motion): a deep pick still lands on the picked card,
+      // instantly, with the list collapsed.
+      await motion(p, 'reduce');
+      await p.evaluate(sel => { eval(sel).open = true; }, alts(0));
+      await wait(300);
+      await p.evaluate(sel => { const d = eval(sel); const sel2 = [...d.querySelectorAll('.sp-select')].filter(x => /^\s*Select\s*$/.test(x.textContent)); sel2[Math.floor(sel2.length / 2)].scrollIntoView({ block: 'center' }); }, alts(0));
+      await wait(300);
+      await pickIn(0);
+      await wait(700);
+      assert.equal(await isOpen(0), false, `${width}: reduced motion - the list collapses after a deep pick`);
+      const card3 = await cardRect(0);
+      assert.ok(card3.top >= -1 && card3.bottom <= 801, `${width}: reduced motion - a deep pick lands with the picked card in view (top ${card3.top}, bottom ${card3.bottom})`);
       await p.close();
     }
   } finally { await browser?.close(); s.kill(); }
