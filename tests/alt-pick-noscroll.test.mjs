@@ -6,13 +6,18 @@ import puppeteer from 'puppeteer-core';
 import { seedPlannerFixture, handleFixtureAuthRequest } from './planner-auth-fixture.mjs';
 
 // Nick 9 Dec: on desktop, selecting an alternative tactic option made the page
-// jump (felt as layout shift on the left column). The cause: the pick collapsed
-// the alternatives list out from under the scroll position, so the browser
-// clamped the scroll instantly and the whole viewport teleported. The list
-// still collapses after a pick (Nick: the user moves on to the next one), but
-// when the collapse would move the view, the pick now scrolls deliberately to
-// the picked tactic: a smooth glide, instant only for reduced motion. When the
-// collapse cannot move the view, nothing scrolls at all.
+// jump (felt as layout shift on the left side). Two causes, both fixed. First,
+// the pick collapsed the alternatives list out from under the scroll position,
+// so the browser clamped the scroll instantly and the whole viewport
+// teleported. Second, the instant collapse removed the list in one step, so
+// everything below it (next tactics, the specialist strip, the footer) jumped
+// up by the folded height in a single frame, and the sticky brief card on the
+// left was yanked by its container shrinking. The list still collapses after a
+// pick (Nick: the user moves on to the next one), but the fold and the glide
+// are now one motion: the list folds over 380ms while the page glides to the
+// picked tactic, scroll clamped to the shrinking page each frame, so content
+// slides instead of teleporting. When the collapse cannot move the view,
+// nothing scrolls at all. Reduced motion stays instant.
 test('selecting an alternative collapses the list without the page jumping', { timeout: 120000 }, async () => {
   const s = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
   let browser;
@@ -68,13 +73,24 @@ test('selecting an alternative collapses the list without the page jumping', { t
       await p.evaluate(sel => { const d = eval(sel); const sel2 = [...d.querySelectorAll('.sp-select')].filter(x => /^\s*Select\s*$/.test(x.textContent)); sel2[Math.floor(sel2.length / 2)].scrollIntoView({ block: 'center' }); }, alts(0));
       await wait(300);
       assert.ok(await p.evaluate(sel => { const sum = eval(sel).querySelector('summary'); return window.scrollY > sum.getBoundingClientRect().top + window.scrollY; }, alts(0)), `${width}: setup - the scroll position is inside the list`);
-      const samples = await p.evaluate(sel => new Promise(resolve => {
+      const contentH = await p.evaluate(sel => { const d = eval(sel); return d.getBoundingClientRect().height - d.querySelector('summary').getBoundingClientRect().height; }, alts(0));
+      const probe = await p.evaluate(sel => new Promise(resolve => {
+        const foot = document.querySelector('footer');
         const ys = [Math.round(window.scrollY)];
+        let prevDoc = foot.getBoundingClientRect().top + window.scrollY;
+        let maxStep = 0;
         const t0 = performance.now();
-        const loop = () => { const y = Math.round(window.scrollY); if (y !== ys[ys.length - 1]) ys.push(y); if (performance.now() - t0 < 1500) requestAnimationFrame(loop); else resolve(ys); };
+        const loop = () => {
+          const y = Math.round(window.scrollY); if (y !== ys[ys.length - 1]) ys.push(y);
+          const doc = foot.getBoundingClientRect().top + window.scrollY;
+          const step = Math.abs(doc - prevDoc); if (step > maxStep) maxStep = step; prevDoc = doc;
+          if (performance.now() - t0 < 1500) requestAnimationFrame(loop); else resolve({ ys, maxStep: Math.round(maxStep) });
+        };
         requestAnimationFrame(loop);
         const d = eval(sel); [...d.querySelectorAll('.sp-select')].find(x => /^\s*Select\s*$/.test(x.textContent)).click();
       }), alts(0));
+      const samples = probe.ys;
+      assert.ok(probe.maxStep <= contentH / 4, `${width}: nothing on screen teleports when the list folds (largest single-frame move ${probe.maxStep}px of a ${Math.round(contentH)}px fold)`);
       await wait(400);
       assert.equal(await isOpen(0), false, `${width}: the list collapses after a deep pick`);
       const card = await cardRect(0);

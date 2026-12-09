@@ -17,6 +17,51 @@ const basisText:Record<string,string>={
 const calcText=(row:{calc_basis:string;raw:Record<string,string|number>})=>row.raw['Buying Model']==='CPM'?'Cost = volume ÷ 1,000 × CPM rate. Delivery is the volume (5,000 if the source has none).':basisText[row.calc_basis]||'';
 
 
+// Nick 9 Dec: picking an alternative must never make anything on screen jump.
+// An instant collapse removes the list in one step: content below it (the next
+// tactics, the specialist strip, the footer) teleports up, and the sticky brief
+// card on the left is yanked by its container shrinking. So the fold and the
+// glide are one motion here: the list folds away over 380ms while the page
+// glides to the picked tactic, with the scroll clamped to the shrinking page
+// each frame, so everything on screen slides instead of jumping. Reduced
+// motion keeps the instant behaviour.
+let finishActiveFold: (() => void) | null = null;
+function foldAndGlide(dd: Element, target: Element) {
+  finishActiveFold?.();
+  const box = dd.querySelector(':scope > .sp-options');
+  const D = 380;
+  const finalY = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 16);
+  const startY = window.scrollY;
+  const t0 = performance.now();
+  const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2);
+  if (box instanceof HTMLElement) {
+    box.style.height = `${box.getBoundingClientRect().height}px`;
+    box.style.overflow = 'hidden';
+    void box.offsetHeight;
+    box.style.transition = `height ${D}ms ease-in-out, margin-top ${D}ms ease-in-out`;
+    box.style.height = '0px';
+    box.style.marginTop = '0px';
+  }
+  const finish = () => {
+    if (finishActiveFold !== finish) return;
+    finishActiveFold = null;
+    dd.removeAttribute('open');
+    if (box instanceof HTMLElement) { box.style.transition = ''; box.style.height = ''; box.style.overflow = ''; box.style.marginTop = ''; }
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo(0, Math.min(finalY, maxY));
+  };
+  const step = () => {
+    if (finishActiveFold !== finish) return;
+    const p = Math.min(1, (performance.now() - t0) / D);
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    window.scrollTo(0, Math.min(startY + (finalY - startY) * ease(p), maxY));
+    if (p < 1) requestAnimationFrame(step);
+    else finish();
+  };
+  finishActiveFold = finish;
+  requestAnimationFrame(step);
+}
+
 function OptionCard({row,recommended,badge,tactic,onSelect,selectLabel}:{row:SourceOption;recommended?:boolean;badge?:string;tactic?:string;onSelect?:(e:MouseEvent<HTMLButtonElement>)=>void;selectLabel?:string}) {
  const kpiDup=kpiRepeatsDelivery(row);
  const pub=String(row.raw.Publication??'');
@@ -79,7 +124,7 @@ export default function SourcePlannerResults({brief,onChoiceChange}:{brief:Brief
     <table><thead><tr><th scope="col">Recommended channel</th><th scope="col">Rationale</th></tr></thead>
      <tbody>{result.groups.map(g=><tr key={g.tactic}><th scope="row">{g.tactic}</th><td>{g.selected.why_tactic||g.description}</td></tr>)}</tbody></table>
    </section>}
-   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={e=>{const dd=e.currentTarget.closest('details');let target:Element|null=null;if(dd){const sum=dd.querySelector('summary');if(sum){const contentH=dd.getBoundingClientRect().height-sum.getBoundingClientRect().height;const maxAfter=document.documentElement.scrollHeight-contentH-window.innerHeight;const sumDocTop=sum.getBoundingClientRect().top+window.scrollY;if(window.scrollY>sumDocTop||window.scrollY>maxAfter)target=dd.closest('.sp-tactic')}}focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n});if(!dd)return;if(!target){dd.removeAttribute('open');return}const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){target.scrollIntoView({block:'start',behavior:'auto'});dd.removeAttribute('open');return}let last=window.scrollY,still=0;const t0=Date.now();const watch=()=>{const y=window.scrollY;still=y===last?still+1:0;last=y;if(still>=3||Date.now()-t0>2000){dd.removeAttribute('open');return}requestAnimationFrame(watch)};requestAnimationFrame(watch);target.scrollIntoView({block:'start',behavior:'smooth'})}}/>})}</div></details>}</section>)}
+   {groups.map(g=><section className="sp-tactic" key={g.tactic} data-sp-key={g.key}><h4>{g.tactic}</h4><div className="sp-options"><OptionCard row={g.chosen} recommended badge={g.changed?'Selected option':'Recommended option'}/></div>{g.others.length>0&&<details className="sp-alts"><summary>{g.others.length} alternative{g.others.length===1?'':'s'}</summary><div className="sp-options">{g.others.map(a=>{const isDefault=a===g.selected;return <OptionCard key={a.id} row={a} tactic={g.tactic} badge={isDefault?'Recommended':undefined} selectLabel={isDefault?'Use recommended':'Select'} onSelect={e=>{const dd=e.currentTarget.closest('details');let target:Element|null=null;if(dd){const sum=dd.querySelector('summary');if(sum){const contentH=dd.getBoundingClientRect().height-sum.getBoundingClientRect().height;const maxAfter=document.documentElement.scrollHeight-contentH-window.innerHeight;const sumDocTop=sum.getBoundingClientRect().top+window.scrollY;if(window.scrollY>sumDocTop||window.scrollY>maxAfter)target=dd.closest('.sp-tactic')}}focusKey.current=g.key;setChoice(c=>{const n={...c};if(isDefault)delete n[g.key];else n[g.key]=a.id;return n});if(!dd)return;if(!target){dd.removeAttribute('open');return}const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){target.scrollIntoView({block:'start',behavior:'auto'});dd.removeAttribute('open');return}foldAndGlide(dd,target)}}/>})}</div></details>}</section>)}
   </section>})}
  </section>;
 }
