@@ -654,7 +654,7 @@ export default function App() {
   const [fadeResults, setFadeResults] = useState(false);
   useEffect(() => {
     if (!fadeResults || (stage !== 'plan' && stage !== 'gate')) return;
-    const timer = window.setTimeout(() => setFadeResults(false), 800);
+    const timer = window.setTimeout(() => setFadeResults(false), 1100);
     return () => window.clearTimeout(timer);
   }, [fadeResults, stage]);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {

@@ -45,6 +45,11 @@ test('live results tell the user when totals change and when a pick is dropped',
   await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].filter(b=>b.getAttribute('aria-pressed')==='true')[0].click());
   await p.waitForFunction(()=>document.querySelector('.sp-banner'));await wait(900);
   assert.ok(await p.evaluate(()=>{const t=document.querySelector('.planhead').getBoundingClientRect().top;return t>=60&&t<innerHeight/2}),'the Your media options heading lands below the floating notice, so the notice covers neither it nor the brief card');
+  // an update while the page is at the top (form in view) scrolls down so the plan is the focus
+  await wait(4000);await p.evaluate(()=>window.scrollTo(0,0));await wait(300);
+  await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].find(b=>b.getAttribute('aria-pressed')==='false').click());
+  await p.waitForFunction(()=>document.querySelector('.sp-updating'));await wait(1000);
+  assert.ok(await p.evaluate(()=>{const t=document.querySelector('.planhead').getBoundingClientRect().top;return t>=60&&t<=innerHeight*0.45+2}),'after an update from the top of the page the plan heading is in focus near the top of the screen');
   await p.close();
  }
  {
