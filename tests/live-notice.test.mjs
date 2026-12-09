@@ -33,10 +33,10 @@ test('live results tell the user when totals change and when a pick is dropped',
   await p.evaluate(()=>[...document.querySelectorAll('.audience-pills .pill')].find(b=>b.getAttribute('aria-pressed')==='false').click());
   await p.waitForFunction(()=>document.querySelector('.sp-updating'));assert.equal((await notice(p)).updated,'Updating your plan...','a half second "updating" state first');
   assert.ok(await p.$('.sp-updating .pdf-spinner'),'with a spinner');
-  const up=await tabsTop();assert.ok(up>top0,'the banner sits in the flow under the brief card, full width and left aligned');assert.ok(await p.$eval('.sp-banner',e=>{const r=e.getBoundingClientRect(),c=document.querySelector('.sp-context').getBoundingClientRect();return Math.abs(r.left-c.left)<2&&Math.abs(r.width-c.width)<2}),'full width');
+  assert.equal(await tabsTop(),top0,'the banner takes no space, so the tabs do not move (no layout shift)');const h0=await p.evaluate(()=>document.documentElement.scrollHeight);assert.ok(await p.$eval('.sp-banner',e=>getComputedStyle(e).position==='fixed'&&e.getBoundingClientRect().top>=0&&e.getBoundingClientRect().top<40),'a fixed notice at the top of the screen, always visible');
   await p.waitForFunction(()=>document.querySelector('.sp-done'),{timeout:2000});assert.equal((await notice(p)).updated,'Plan updated');
   assert.ok(await p.$('.sp-done .sp-tick svg'),'then a tick');
-  assert.equal(await tabsTop(),up,'the banner keeps the same height from updating to updated');
+  assert.equal(await tabsTop(),top0,'no shift when it changes to updated');assert.equal(await p.evaluate(()=>document.documentElement.scrollHeight),h0,'page height unchanged');
   await p.waitForFunction(()=>!document.querySelector('.sp-banner'),{timeout:6000});assert.equal(await p.evaluate(()=>document.querySelector('.sp-live').getBoundingClientRect().height),0,'no reserved whitespace once it is gone');
   assert.equal(await tabsTop(),top0,'the tabs return to where they were');
   // an update while scrolled down brings the top of the plan back into view
