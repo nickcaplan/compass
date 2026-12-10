@@ -2242,9 +2242,14 @@ export default function App() {
               <div className="t">{count} OF 6 ANSWERED</div>
             </div>
           )}
+          {/* Nick 9 Dec: the results follow the brief live, so once a plan exists
+              there is nothing to regenerate and the button hides. It is only for
+              building the first plan. */}
+          {stage !== 'plan' && (
           <button ref={genRef} className={`gen${cueGen ? ' cue' : ''}`} type="button" aria-describedby={missingForRegeneration.length ? 'regenerate-required' : undefined} disabled={count < 6 || nameTooLong || stage === 'generating'} onClick={generate}>
-            {hasGenerated || stage === 'plan' ? 'Regenerate my' : 'Generate my'} <span className="gen-tail">plan <span className="gen-arrow">&rarr;</span></span>
+            {hasGenerated ? 'Regenerate my' : 'Generate my'} <span className="gen-tail">plan <span className="gen-arrow">&rarr;</span></span>
           </button>
+          )}
           {missingForRegeneration.length > 0 && stage !== 'generating' && (
             <p id="regenerate-required" className="regenerate-required" role="status">{new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' }).format(missingForRegeneration)} must be selected.</p>
           )}
