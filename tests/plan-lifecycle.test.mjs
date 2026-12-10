@@ -135,9 +135,7 @@ test('saved-plan replacement protects unsaved answers', { timeout: 90000 }, asyn
     await t.test('saving an edited plan confirms with the Saved state', async () => {
       await clickButton(page, 'Edit plan');
       await page.locator('#f-name').fill('Saved spring rename');
-      await page.waitForFunction(() => !document.querySelector('.gen')?.disabled);
-      await page.evaluate(() => document.querySelector('.gen').click());
-      await page.waitForSelector('.planin .sp-results', { timeout: 40000 });
+      await page.waitForFunction(() => !document.querySelector('.ghost.lead')?.disabled && !document.querySelector('.sp-stale'));
       assert.equal(await page.$eval('.cta b', e => e.textContent), 'A Hybrid House specialist can pick it up from here.');
       await clickButton(page, 'Save changes');
       await page.waitForFunction(() => document.querySelector('.secondary .saved')?.textContent.trim() === 'Saved');
