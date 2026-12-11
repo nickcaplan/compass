@@ -813,6 +813,7 @@ export default function App() {
   // be pinned in place while the tall form swaps to the compact saved brief.
   const saveAnchorY = useRef<number | null>(null);
   const saveRowRef = useRef<HTMLDivElement>(null);
+  const focusDownloadAfterSave = useRef(false);
   // Temporary bottom slack that keeps the page scrollable to the pinned
   // position when saving shortens it; cleared on the next navigation or edit.
   const saveSpacerRef = useRef<HTMLDivElement>(null);
@@ -1199,6 +1200,10 @@ export default function App() {
       spacer.style.height = `${desired - maxScroll}px`;
     }
     if (delta !== 0) window.scrollBy(0, delta);
+    if (focusDownloadAfterSave.current) {
+      focusDownloadAfterSave.current = false;
+      el.querySelector<HTMLButtonElement>('.pdf-report button')?.focus({ preventScroll: true });
+    }
     const frame = requestAnimationFrame(() => {
       document.documentElement.style.overflowAnchor = '';
     });
@@ -1440,6 +1445,7 @@ export default function App() {
     saveAnchorY.current = saveRowRef.current
       ? saveRowRef.current.getBoundingClientRect().top
       : null;
+    focusDownloadAfterSave.current = Boolean(saveRowRef.current?.contains(document.activeElement));
     document.documentElement.style.overflowAnchor = 'none';
   }
 
@@ -2362,16 +2368,7 @@ export default function App() {
                 </a>
               </div>
               <div className="secondary" ref={saveRowRef}>
-                {viewingSaved ? (
-                  <>
-                    {justSavedId === savedEntry?.id && (
-                      <button type="button" className="ghost saved" disabled>
-                        <IconCheck />
-                        Saved
-                      </button>
-                    )}
-                  </>
-                ) : editingSaved ? (
+                {editingSaved ? (
                   <>
                     <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
                       <IconSave />
@@ -2382,13 +2379,20 @@ export default function App() {
                       Cancel
                     </button>
                   </>
-                ) : (
+                ) : (!viewingSaved || justSavedId === savedEntry?.id) && (
                   <>
-                    <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
-                      <IconSave />
-                      Save plan
-                    </button>
-                    <DownloadReportButton brief={submittedBrief ?? brief} picks={optionPicks} labelled />
+                    {viewingSaved ? (
+                      <button type="button" className="ghost saved" disabled>
+                        <IconCheck />
+                        Saved
+                      </button>
+                    ) : (
+                      <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
+                        <IconSave />
+                        Save plan
+                      </button>
+                    )}
+                    <DownloadReportButton brief={submittedBrief} picks={optionPicks} labelled />
                     <button type="button" className="ghost" onClick={reset}>
                       <IconPlus />
                       Create another
