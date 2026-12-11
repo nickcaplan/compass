@@ -813,6 +813,7 @@ export default function App() {
   // be pinned in place while the tall form swaps to the compact saved brief.
   const saveAnchorY = useRef<number | null>(null);
   const saveRowRef = useRef<HTMLDivElement>(null);
+  const focusDownloadAfterSave = useRef(false);
   // Temporary bottom slack that keeps the page scrollable to the pinned
   // position when saving shortens it; cleared on the next navigation or edit.
   const saveSpacerRef = useRef<HTMLDivElement>(null);
@@ -1199,6 +1200,10 @@ export default function App() {
       spacer.style.height = `${desired - maxScroll}px`;
     }
     if (delta !== 0) window.scrollBy(0, delta);
+    if (focusDownloadAfterSave.current) {
+      focusDownloadAfterSave.current = false;
+      el.querySelector<HTMLButtonElement>('.pdf-report button')?.focus({ preventScroll: true });
+    }
     const frame = requestAnimationFrame(() => {
       document.documentElement.style.overflowAnchor = '';
     });
@@ -1436,14 +1441,15 @@ export default function App() {
   // Captures the save row's viewport position and pauses browser scroll
   // anchoring so it cannot double-count against the pin. Called only after
   // persistence succeeds, so failed saves leave anchoring untouched.
-  function pinSaveRow() {
+  function pinSaveRow(saveButton: HTMLButtonElement) {
     saveAnchorY.current = saveRowRef.current
       ? saveRowRef.current.getBoundingClientRect().top
       : null;
+    focusDownloadAfterSave.current = document.activeElement === saveButton;
     document.documentElement.style.overflowAnchor = 'none';
   }
 
-  function savePlan() {
+  function savePlan(event: React.MouseEvent<HTMLButtonElement>) {
     if (!submittedBrief || nameTooLong) return;
     if (editingSaved && savedEntry) {
       const latest = loadPlans();
@@ -1457,7 +1463,7 @@ export default function App() {
         p.id === savedEntry.id ? { ...p, brief: submittedBrief, savedAt: new Date().toISOString() } : p,
       );
       if (persist(updated)) {
-        pinSaveRow();
+        pinSaveRow(event.currentTarget);
         invalidateWorkspaceDraft();
         // Only kpis can differ here (any other unregenerated edit disables
         // Save): a legacy plan's form shows the objective-derived KPIs while
@@ -1484,7 +1490,7 @@ export default function App() {
       return;
     }
     if (persist([entry, ...latest])) {
-      pinSaveRow();
+      pinSaveRow(event.currentTarget);
       invalidateWorkspaceDraft();
       setSavedEntry({ id: entry.id, mode: 'view' });
       setJustSavedId(entry.id);
@@ -2362,16 +2368,7 @@ export default function App() {
                 </a>
               </div>
               <div className="secondary" ref={saveRowRef}>
-                {viewingSaved ? (
-                  <>
-                    {justSavedId === savedEntry?.id && (
-                      <button type="button" className="ghost saved" disabled>
-                        <IconCheck />
-                        Saved
-                      </button>
-                    )}
-                  </>
-                ) : editingSaved ? (
+                {editingSaved ? (
                   <>
                     <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
                       <IconSave />
@@ -2382,13 +2379,20 @@ export default function App() {
                       Cancel
                     </button>
                   </>
-                ) : (
+                ) : (!viewingSaved || justSavedId === savedEntry?.id) && (
                   <>
-                    <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
-                      <IconSave />
-                      Save plan
-                    </button>
-                    <DownloadReportButton brief={submittedBrief ?? brief} picks={optionPicks} labelled />
+                    {viewingSaved ? (
+                      <button type="button" className="ghost saved" disabled>
+                        <IconCheck />
+                        Saved
+                      </button>
+                    ) : (
+                      <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
+                        <IconSave />
+                        Save plan
+                      </button>
+                    )}
+                    <DownloadReportButton brief={submittedBrief} picks={optionPicks} labelled />
                     <button type="button" className="ghost" onClick={reset}>
                       <IconPlus />
                       Create another
