@@ -10,6 +10,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 const SourcePlannerResults = lazy(() => import('./SourcePlannerResults'));
 import type { User } from '@supabase/supabase-js';
 import { supabase, authController, googleOAuthCallback, emailAuthCallback, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './supabase';
+import { ACCOUNTS_ENABLED } from './accounts';
 import EmailAuth from './EmailAuth';
 import { BriefColumns } from './BriefColumns';
 
@@ -777,7 +778,8 @@ export default function App() {
   const [storageRecovered, setStorageRecovered] = useState(() => plansRecovered);
   const [storageFailed] = useState(() => plansLoadFailed);
   const [savedEntry, setSavedEntry] = useState<{ id: string; mode: 'view' | 'edit' } | null>(null);
-  const canViewPlan = Boolean((!savedEntry || (authEmail && profileComplete)) && !recoveringPassword);
+  // With accounts switched off there is no log-in gate: saved plans open like fresh results.
+  const canViewPlan = Boolean((!ACCOUNTS_ENABLED || !savedEntry || (authEmail && profileComplete)) && !recoveringPassword);
 
   useEffect(() => {
     const titles: Record<Page, string> = {
@@ -1009,7 +1011,7 @@ export default function App() {
     if (emailAuthCallback) { try { window.sessionStorage.removeItem(AUTH_FLOW_KEY); } catch { /* private mode */ } }
     const callbackParams = new URLSearchParams(window.location.hash.slice(1));
     const callbackError = callbackParams.get('error_description') || callbackParams.get('error');
-    if (callbackError) {
+    if (ACCOUNTS_ENABLED && callbackError) {
       // An anonymous Google cancellation may retry its own per-tab draft.
       // getSession below revokes this handle if any account is established.
       setRecoveringPassword(false); setAuthNotice('This log-in or reset link is invalid or has expired. Log in or request a fresh password reset.'); setPage('signin'); writePageUrl('signin'); }
@@ -1574,6 +1576,11 @@ export default function App() {
   const openTarget = navigation.pending ? { reason: replacementReason() } : null;
 
   function applyRoute(route: PlanRoute) {
+    // Accounts off: the sign-in page is gone, so land on the planner instead.
+    if (!ACCOUNTS_ENABLED && route.page === 'signin') {
+      window.history.replaceState(window.history.state, '', routeHash({ page: 'planner' }));
+      route = { page: 'planner' };
+    }
     setUnavailablePlan(false);
     copyRequest.current += 1;
     window.clearTimeout(linkCopyTimer.current);
@@ -2128,6 +2135,7 @@ export default function App() {
               </svg>
             )}
           </button>
+          {ACCOUNTS_ENABLED && (
           <button
             type="button"
             className="signin"
@@ -2141,6 +2149,7 @@ export default function App() {
               'Sign in'
             )}
           </button>
+          )}
           </div>
         </div>
       </nav>

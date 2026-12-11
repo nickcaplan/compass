@@ -1,3 +1,4 @@
+import { ACCOUNTS_ENABLED } from './accounts';
 import { resetFetch } from './resetFetch';
 import { createClient, AuthRefreshDiscardedError, isAuthRetryableFetchError, type AuthChangeEvent, type Session, type SupabaseClient } from '@supabase/supabase-js';
 
@@ -10,6 +11,7 @@ type Listener = (event: AuthChangeEvent, session: Session | null) => void;
 class StaleGeneration extends Error {}
 const stale = () => new StaleGeneration('Your session changed. Please try again.');
 const unavailable = () => new Error('Secure browser storage is unavailable. Log-in is paused.');
+const accountsOff = () => new Error('Compass accounts are currently unavailable.');
 
 /** One browser-wide authority. Every session write compares and commits in one transaction. */
 export class AuthController {
@@ -26,6 +28,8 @@ export class AuthController {
   readonly ready: Promise<void>;
 
   constructor() {
+    // Accounts switched off at build time: stay inert and never touch the network.
+    if (!ACCOUNTS_ENABLED) { this.ready = Promise.resolve(); this.db = Promise.reject(accountsOff()); this.db.catch(() => {}); return; }
     this.db = new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') { reject(unavailable()); return; }
       const request = indexedDB.open('compass-auth-v2', 1);
@@ -257,6 +261,7 @@ export class AuthController {
   }
 
   async run<T>(work: (auth: SupabaseClient['auth']) => Promise<T>, clear = false) {
+    if (!ACCOUNTS_ENABLED) throw accountsOff();
     const operation = await this.begin(clear);
     let failed = true;
     try {
@@ -274,6 +279,7 @@ export class AuthController {
   }
 
   async redirect<T>(work: (auth: SupabaseClient['auth'], redirectTo: string) => Promise<T>, preserveFailed = false, afterValidation?: (result: T) => void) {
+    if (!ACCOUNTS_ENABLED) throw accountsOff();
     const token = crypto.randomUUID();
     const operation = await this.begin(false, token, preserveFailed);
     const url = new window.URL(window.location.origin);
@@ -312,6 +318,7 @@ export class AuthController {
   }
 
   async getSession() {
+    if (!ACCOUNTS_ENABLED) return { data: { session: null }, error: null };
     await this.ready;
     if (this.failure) throw this.failure;
     let state = await this.read();
@@ -328,6 +335,7 @@ export class AuthController {
     return { data: { session: this.session(state) }, error: null };
   }
   async lookup<T>(work: (auth: SupabaseClient['auth']) => Promise<T>) {
+    if (!ACCOUNTS_ENABLED) throw accountsOff();
     await this.ready;
     if (this.failure) throw this.failure;
     const state = await this.read();
@@ -339,6 +347,7 @@ export class AuthController {
 
   /** Clear locally first; late remote logout cannot remove a later account. */
   async signOut(scope: 'local' | 'global' | 'others' = 'global') {
+    if (!ACCOUNTS_ENABLED) return { error: null };
     await this.ready;
     if (this.failure) throw this.failure;
     const state = await this.read();
@@ -373,6 +382,7 @@ export class AuthController {
     return () => { this.errorListeners.delete(listener); };
   }
   onAuthStateChange(listener: Listener) {
+    if (!ACCOUNTS_ENABLED) return { data: { subscription: { unsubscribe: () => {} } } };
     this.listeners.add(listener);
     void this.ready.then(() => this.publish(this.recovery ? 'PASSWORD_RECOVERY' : 'INITIAL_SESSION'));
     return { data: { subscription: { unsubscribe: () => this.listeners.delete(listener) } } };
