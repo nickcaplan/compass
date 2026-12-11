@@ -1441,15 +1441,15 @@ export default function App() {
   // Captures the save row's viewport position and pauses browser scroll
   // anchoring so it cannot double-count against the pin. Called only after
   // persistence succeeds, so failed saves leave anchoring untouched.
-  function pinSaveRow() {
+  function pinSaveRow(saveButton: HTMLButtonElement) {
     saveAnchorY.current = saveRowRef.current
       ? saveRowRef.current.getBoundingClientRect().top
       : null;
-    focusDownloadAfterSave.current = Boolean(saveRowRef.current?.contains(document.activeElement));
+    focusDownloadAfterSave.current = document.activeElement === saveButton;
     document.documentElement.style.overflowAnchor = 'none';
   }
 
-  function savePlan() {
+  function savePlan(event: React.MouseEvent<HTMLButtonElement>) {
     if (!submittedBrief || nameTooLong) return;
     if (editingSaved && savedEntry) {
       const latest = loadPlans();
@@ -1463,7 +1463,7 @@ export default function App() {
         p.id === savedEntry.id ? { ...p, brief: submittedBrief, savedAt: new Date().toISOString() } : p,
       );
       if (persist(updated)) {
-        pinSaveRow();
+        pinSaveRow(event.currentTarget);
         invalidateWorkspaceDraft();
         // Only kpis can differ here (any other unregenerated edit disables
         // Save): a legacy plan's form shows the objective-derived KPIs while
@@ -1490,7 +1490,7 @@ export default function App() {
       return;
     }
     if (persist([entry, ...latest])) {
-      pinSaveRow();
+      pinSaveRow(event.currentTarget);
       invalidateWorkspaceDraft();
       setSavedEntry({ id: entry.id, mode: 'view' });
       setJustSavedId(entry.id);

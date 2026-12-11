@@ -114,6 +114,21 @@ test('accounts-off build hides sign-in, opens saved plans without a gate and mak
       await demo.close();
     }
 
+    // Some browsers activate a pointer-clicked button without focusing it.
+    // In that case Save must not replace the focus already on Create another.
+    const pointer = await open('?demo=1&autofill=1#/planner');
+    await pointer.waitForSelector('.sp-option');
+    await pointer.evaluate(() => {
+      const buttons = document.querySelectorAll('.secondary button');
+      const save = buttons[0];
+      buttons[2].focus({ preventScroll: true });
+      save.addEventListener('mousedown', event => event.preventDefault(), { once: true });
+    });
+    await pointer.locator('.secondary .lead').click();
+    await pointer.waitForSelector('.secondary .saved:disabled');
+    assert.equal(await pointer.evaluate(() => document.activeElement?.textContent.trim()), 'Create another');
+    await pointer.close();
+
     assert.deepEqual(authRequests, [], 'no requests to the auth project while it is paused');
   } finally { await browser?.close(); server?.kill(); await rm(temp, { recursive: true, force: true }); }
 });
