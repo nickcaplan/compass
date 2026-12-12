@@ -6,7 +6,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { setTimeout as wait } from 'node:timers/promises';
 import puppeteer from 'puppeteer-core';
 import { handleFixtureAuthRequest, seedPlannerFixture } from './planner-auth-fixture.mjs';
 
@@ -19,7 +18,7 @@ test('the Generate button hides once a plan exists and edits still update live',
       s.stdout.on('data', c => { out += c.toString(); const m = out.match(/http:\/\/127\.0\.0\.1:\d+\//); if (m) { clearTimeout(t); resolve(m[0]); } });
     });
     browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
-    for (const width of [390, 1440]) {
+    for (const width of [320, 390, 1440]) {
       const p = await (await browser.createBrowserContext()).newPage();
       await p.setViewport({ width, height: 900 });
       await seedPlannerFixture(p, false);
@@ -35,15 +34,20 @@ test('the Generate button hides once a plan exists and edits still update live',
       const gen = () => p.$('button.gen');
       assert.ok(await gen(), `${width}: the Generate button shows while the brief is being filled`);
       assert.match(await p.$eval('button.gen', e => e.textContent), /Generate my plan/, `${width}: it offers to generate, not regenerate, before a plan exists`);
-      await p.locator('button.gen').click(); await p.waitForSelector('.sp-option'); await wait(600);
+      await p.$eval('button.gen', button => button.focus());
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('.sp-option');
+      assert.equal(await p.evaluate(() => document.activeElement?.matches('.planhead h2') ? document.activeElement.textContent : document.activeElement?.tagName), 'Your media options', `${width}: keyboard Generate hands focus to the results heading`);
       assert.equal(await gen(), null, `${width}: the button hides once a plan exists`);
 
+      await p.$eval('#f-budget', input => input.focus());
       // Edits still update the results live, with no button to press.
       const resultsText = () => p.$eval('.sp-results', e => e.textContent);
       const before = await resultsText();
       await click('France');
       await p.waitForFunction(b => document.querySelector('.sp-results')?.textContent !== b, { timeout: 5000 }, before);
       assert.equal(await gen(), null, `${width}: the button stays hidden after a live edit`);
+      assert.equal(await p.evaluate(() => document.activeElement?.id), 'f-budget', `${width}: a live update does not take focus from the brief`);
       await p.close();
     }
   } finally { await browser?.close(); s.kill(); }

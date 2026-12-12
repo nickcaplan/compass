@@ -803,10 +803,12 @@ export default function App() {
   const genRef = useRef<HTMLButtonElement>(null);
   const planRef = useRef<HTMLElement>(null);
   const focusPlanHeading = useRef(false);
-  useEffect(() => {
-    if (focusPlanHeading.current && stage === 'plan') {
-      focusPlanHeading.current = false;
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('.planhead h2')?.focus({ preventScroll: true }));
+  useLayoutEffect(() => {
+    if (stage === 'generating') return;
+    const restore = focusPlanHeading.current;
+    focusPlanHeading.current = false;
+    if (restore && stage === 'plan' && (document.activeElement === document.body || document.activeElement === genRef.current)) {
+      planRef.current?.querySelector<HTMLElement>('.planhead h2')?.focus({ preventScroll: true });
     }
   }, [stage]);
   // Viewport position of the save action row when Save is pressed, so it can
@@ -1356,6 +1358,7 @@ export default function App() {
   function generate() {
     if (nameTooLong) return;
     if (count < 6) return;
+    focusPlanHeading.current = genRef.current !== null && document.activeElement === genRef.current;
     clearCue();
     setSubmittedBrief(brief);
     setPlanRun(n => n + 1);
