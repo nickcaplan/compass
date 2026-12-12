@@ -10,6 +10,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 're
 const SourcePlannerResults = lazy(() => import('./SourcePlannerResults'));
 import type { User } from '@supabase/supabase-js';
 import { supabase, authController, googleOAuthCallback, emailAuthCallback, SUPABASE_URL, SUPABASE_PUBLIC_KEY } from './supabase';
+import { ACCOUNTS_ENABLED } from './accounts';
 import EmailAuth from './EmailAuth';
 import { BriefColumns } from './BriefColumns';
 
@@ -777,7 +778,8 @@ export default function App() {
   const [storageRecovered, setStorageRecovered] = useState(() => plansRecovered);
   const [storageFailed] = useState(() => plansLoadFailed);
   const [savedEntry, setSavedEntry] = useState<{ id: string; mode: 'view' | 'edit' } | null>(null);
-  const canViewPlan = Boolean((!savedEntry || (authEmail && profileComplete)) && !recoveringPassword);
+  // With accounts switched off there is no log-in gate: saved plans open like fresh results.
+  const canViewPlan = Boolean((!ACCOUNTS_ENABLED || !savedEntry || (authEmail && profileComplete)) && !recoveringPassword);
 
   useEffect(() => {
     const titles: Record<Page, string> = {
@@ -811,6 +813,7 @@ export default function App() {
   // be pinned in place while the tall form swaps to the compact saved brief.
   const saveAnchorY = useRef<number | null>(null);
   const saveRowRef = useRef<HTMLDivElement>(null);
+  const focusDownloadAfterSave = useRef(false);
   // Temporary bottom slack that keeps the page scrollable to the pinned
   // position when saving shortens it; cleared on the next navigation or edit.
   const saveSpacerRef = useRef<HTMLDivElement>(null);
@@ -1009,7 +1012,7 @@ export default function App() {
     if (emailAuthCallback) { try { window.sessionStorage.removeItem(AUTH_FLOW_KEY); } catch { /* private mode */ } }
     const callbackParams = new URLSearchParams(window.location.hash.slice(1));
     const callbackError = callbackParams.get('error_description') || callbackParams.get('error');
-    if (callbackError) {
+    if (ACCOUNTS_ENABLED && callbackError) {
       // An anonymous Google cancellation may retry its own per-tab draft.
       // getSession below revokes this handle if any account is established.
       setRecoveringPassword(false); setAuthNotice('This log-in or reset link is invalid or has expired. Log in or request a fresh password reset.'); setPage('signin'); writePageUrl('signin'); }
@@ -1197,6 +1200,10 @@ export default function App() {
       spacer.style.height = `${desired - maxScroll}px`;
     }
     if (delta !== 0) window.scrollBy(0, delta);
+    if (focusDownloadAfterSave.current) {
+      focusDownloadAfterSave.current = false;
+      el.querySelector<HTMLButtonElement>('.pdf-report button')?.focus({ preventScroll: true });
+    }
     const frame = requestAnimationFrame(() => {
       document.documentElement.style.overflowAnchor = '';
     });
@@ -1434,14 +1441,15 @@ export default function App() {
   // Captures the save row's viewport position and pauses browser scroll
   // anchoring so it cannot double-count against the pin. Called only after
   // persistence succeeds, so failed saves leave anchoring untouched.
-  function pinSaveRow() {
+  function pinSaveRow(saveButton: HTMLButtonElement) {
     saveAnchorY.current = saveRowRef.current
       ? saveRowRef.current.getBoundingClientRect().top
       : null;
+    focusDownloadAfterSave.current = document.activeElement === saveButton;
     document.documentElement.style.overflowAnchor = 'none';
   }
 
-  function savePlan() {
+  function savePlan(event: React.MouseEvent<HTMLButtonElement>) {
     if (!submittedBrief || nameTooLong) return;
     if (editingSaved && savedEntry) {
       const latest = loadPlans();
@@ -1455,7 +1463,7 @@ export default function App() {
         p.id === savedEntry.id ? { ...p, brief: submittedBrief, savedAt: new Date().toISOString() } : p,
       );
       if (persist(updated)) {
-        pinSaveRow();
+        pinSaveRow(event.currentTarget);
         invalidateWorkspaceDraft();
         // Only kpis can differ here (any other unregenerated edit disables
         // Save): a legacy plan's form shows the objective-derived KPIs while
@@ -1482,7 +1490,7 @@ export default function App() {
       return;
     }
     if (persist([entry, ...latest])) {
-      pinSaveRow();
+      pinSaveRow(event.currentTarget);
       invalidateWorkspaceDraft();
       setSavedEntry({ id: entry.id, mode: 'view' });
       setJustSavedId(entry.id);
@@ -1574,6 +1582,11 @@ export default function App() {
   const openTarget = navigation.pending ? { reason: replacementReason() } : null;
 
   function applyRoute(route: PlanRoute) {
+    // Accounts off: the sign-in page is gone, so land on the planner instead.
+    if (!ACCOUNTS_ENABLED && route.page === 'signin') {
+      window.history.replaceState(window.history.state, '', routeHash({ page: 'planner' }));
+      route = { page: 'planner' };
+    }
     setUnavailablePlan(false);
     copyRequest.current += 1;
     window.clearTimeout(linkCopyTimer.current);
@@ -2128,6 +2141,7 @@ export default function App() {
               </svg>
             )}
           </button>
+          {ACCOUNTS_ENABLED && (
           <button
             type="button"
             className="signin"
@@ -2141,6 +2155,7 @@ export default function App() {
               'Sign in'
             )}
           </button>
+          )}
           </div>
         </div>
       </nav>
@@ -2358,16 +2373,7 @@ export default function App() {
                 </a>
               </div>
               <div className="secondary" ref={saveRowRef}>
-                {viewingSaved ? (
-                  <>
-                    {justSavedId === savedEntry?.id && (
-                      <button type="button" className="ghost saved" disabled>
-                        <IconCheck />
-                        Saved
-                      </button>
-                    )}
-                  </>
-                ) : editingSaved ? (
+                {editingSaved ? (
                   <>
                     <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
                       <IconSave />
@@ -2378,13 +2384,20 @@ export default function App() {
                       Cancel
                     </button>
                   </>
-                ) : (
+                ) : (!viewingSaved || justSavedId === savedEntry?.id) && (
                   <>
-                    <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
-                      <IconSave />
-                      Save plan
-                    </button>
-                    <DownloadReportButton brief={submittedBrief ?? brief} picks={optionPicks} labelled />
+                    {viewingSaved ? (
+                      <button type="button" className="ghost saved" disabled>
+                        <IconCheck />
+                        Saved
+                      </button>
+                    ) : (
+                      <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
+                        <IconSave />
+                        Save plan
+                      </button>
+                    )}
+                    <DownloadReportButton brief={submittedBrief} picks={optionPicks} labelled />
                     <button type="button" className="ghost" onClick={reset}>
                       <IconPlus />
                       Create another
