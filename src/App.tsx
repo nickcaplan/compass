@@ -803,10 +803,12 @@ export default function App() {
   const genRef = useRef<HTMLButtonElement>(null);
   const planRef = useRef<HTMLElement>(null);
   const focusPlanHeading = useRef(false);
-  useEffect(() => {
-    if (focusPlanHeading.current && stage === 'plan') {
-      focusPlanHeading.current = false;
-      requestAnimationFrame(() => document.querySelector<HTMLElement>('.planhead h2')?.focus({ preventScroll: true }));
+  useLayoutEffect(() => {
+    if (stage === 'generating') return;
+    const restore = focusPlanHeading.current;
+    focusPlanHeading.current = false;
+    if (restore && stage === 'plan' && (document.activeElement === document.body || document.activeElement === genRef.current)) {
+      planRef.current?.querySelector<HTMLElement>('.planhead h2')?.focus({ preventScroll: true });
     }
   }, [stage]);
   // Viewport position of the save action row when Save is pressed, so it can
@@ -1356,6 +1358,7 @@ export default function App() {
   function generate() {
     if (nameTooLong) return;
     if (count < 6) return;
+    focusPlanHeading.current = genRef.current !== null && document.activeElement === genRef.current;
     clearCue();
     setSubmittedBrief(brief);
     setPlanRun(n => n + 1);
@@ -2257,9 +2260,14 @@ export default function App() {
               <div className="t">{count} OF 6 ANSWERED</div>
             </div>
           )}
+          {/* Nick 9 Dec: the results follow the brief live, so once a plan exists
+              there is nothing to regenerate and the button hides. It is only for
+              building the first plan. */}
+          {stage !== 'plan' && (
           <button ref={genRef} className={`gen${cueGen ? ' cue' : ''}`} type="button" aria-describedby={missingForRegeneration.length ? 'regenerate-required' : undefined} disabled={count < 6 || nameTooLong || stage === 'generating'} onClick={generate}>
-            {hasGenerated || stage === 'plan' ? 'Regenerate my' : 'Generate my'} <span className="gen-tail">plan <span className="gen-arrow">&rarr;</span></span>
+            {hasGenerated ? 'Regenerate my' : 'Generate my'} <span className="gen-tail">plan <span className="gen-arrow">&rarr;</span></span>
           </button>
+          )}
           {missingForRegeneration.length > 0 && stage !== 'generating' && (
             <p id="regenerate-required" className="regenerate-required" role="status">{new Intl.ListFormat('en-GB', { style: 'long', type: 'conjunction' }).format(missingForRegeneration)} must be selected.</p>
           )}

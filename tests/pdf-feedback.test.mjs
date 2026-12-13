@@ -1,5 +1,6 @@
 import { stripVTControlCharacters } from 'node:util';
-import { seedPlannerFixture } from './planner-auth-fixture.mjs';
+import { fixtureUser, seedPlannerFixture } from './planner-auth-fixture.mjs';
+import { traceExampleGeneration } from './helpers/example-generation-diagnostics.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import test from 'node:test';
@@ -30,10 +31,15 @@ test('new source-option results show no overflow and keep the Download PDF contr
       const page = await context.newPage();
       await page.setViewport({ width, height: 900 });
       await seedPlannerFixture(page);
+      const waitForResults = await traceExampleGeneration(page);
       await page.goto(previewUrl + '?demo=1');
+      await page.waitForFunction(email => {
+        const account = document.querySelector('.signin[aria-busy=false]');
+        return account?.getAttribute('aria-label')?.includes(email);
+      }, {}, fixtureUser.email);
       await page.waitForSelector('.demofill');
       await page.locator('.demofill').click();
-      await page.waitForSelector('.sp-results');
+      await waitForResults('.sp-results');
       assert.ok(await page.$('.cs-wrap'));
       assert.doesNotMatch(await page.$eval('.sp-results', e => e.textContent), /not built yet/);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
