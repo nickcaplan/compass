@@ -1,3 +1,4 @@
+import { traceExampleGeneration } from './helpers/example-generation-diagnostics.mjs';
 import { installAuthFixture, fixtureNavigation } from './helpers/auth-fixtures.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -40,9 +41,9 @@ async function openSavedPlan(page) {
   await clickButton(page, 'Open plan');
 }
 
-async function generateExample(page) {
+async function generateExample(page, waitForResults = page.waitForSelector.bind(page)) {
   await clickButton(page, 'Fill it in for me');
-  await page.waitForSelector('.planin .sp-results', { timeout: 40000 });
+  await waitForResults('.planin .sp-results', { timeout: 40000 });
   const text = await page.$eval('.sp-results', e => e.textContent);
   assert.doesNotMatch(text, /Source options\. No allocated plan\./);
   assert.match(text, /Your brief/);
@@ -78,10 +79,11 @@ test('saved-plan replacement protects unsaved answers', { timeout: 90000 }, asyn
     page.setDefaultTimeout(20000);
     await page.setViewport({ width: 1440, height: 900 });
     await installAuthFixture(page);
+    const waitForResults = await traceExampleGeneration(page);
     await fixtureNavigation(page, 'http://127.0.0.1:4173/?demo=1');
     await page.waitForFunction(() => location.hash === '#/planner');
 
-    await generateExample(page);
+    await generateExample(page, waitForResults);
     assert.equal(await page.$('#f-gate-email'), null, 'source options do not require sign-in');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Save plan')), true);
 
@@ -135,9 +137,7 @@ test('saved-plan replacement protects unsaved answers', { timeout: 90000 }, asyn
     await t.test('saving an edited plan confirms with the Saved state', async () => {
       await clickButton(page, 'Edit plan');
       await page.locator('#f-name').fill('Saved spring rename');
-      await page.waitForFunction(() => !document.querySelector('.gen')?.disabled);
-      await page.evaluate(() => document.querySelector('.gen').click());
-      await page.waitForSelector('.planin .sp-results', { timeout: 40000 });
+      await page.waitForFunction(() => !document.querySelector('.ghost.lead')?.disabled && !document.querySelector('.sp-stale'));
       assert.equal(await page.$eval('.cta b', e => e.textContent), 'A Hybrid House specialist can pick it up from here.');
       await clickButton(page, 'Save changes');
       await page.waitForFunction(() => document.querySelector('.secondary .saved')?.textContent.trim() === 'Saved');
