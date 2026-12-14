@@ -456,6 +456,8 @@ input.ctl{color:var(--text)}
 .draft-choice{margin:14px 0;padding:14px;border:1px solid var(--accent-line);border-radius:12px;font-size:12px;line-height:1.5}
 .draft-choice p{margin:0 0 12px}
 .draft-choice button{display:block;width:100%;margin-top:10px;white-space:normal}
+/* Let the specialist link grow with text size without widening its callout. */
+.cta .specialist-link{min-width:0;max-width:100%;font-size:.875rem;white-space:normal;overflow-wrap:anywhere;text-align:center}
 /* Specialist link keeps the existing button contrast, including on hover. */
 .cta a.specialist-link,.cta a.specialist-link:hover{color:var(--on-accent);text-decoration:none}
 /* Inset inputs need their own edge inside matching-background planning cards. */
