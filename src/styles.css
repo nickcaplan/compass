@@ -738,3 +738,8 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .pdf-report .ghost.pdf-got .pdf-spinner{border-color:rgba(20,20,20,.35);border-top-color:var(--on-accent)}
 
 .planhead { scroll-margin-top:64px; }
+
+@media (max-width:480px) {
+  .hero h1 { overflow-wrap:anywhere; }
+  .objkpi-kpis .kpipill { white-space:normal; overflow-wrap:anywhere; }
+}

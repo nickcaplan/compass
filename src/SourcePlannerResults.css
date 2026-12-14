@@ -141,3 +141,9 @@
   .sp-context .sp-sep { display:none; }
   .sp-context .sp-weeks { display:block; }
 }
+/* At narrow widths, text enlargement must not turn intrinsic content into a page-wide minimum. */
+@media (max-width:480px) {
+  .sp-channels :is(th,td) { overflow-wrap:anywhere; }
+  .sp-options,.sp-option { grid-template-columns:minmax(0,1fr); }
+  .sp-results .sp-option dd { white-space:normal; overflow-wrap:anywhere; }
+}
