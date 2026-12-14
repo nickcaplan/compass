@@ -29,12 +29,18 @@ test('settled planner results fit narrow screens at doubled text size', { timeou
             const tableHeader = document.querySelector('.sp-channels th');
             const initial = parseFloat(getComputedStyle(tableHeader).fontSize);
             nodes.forEach((node, i) => { node.style.fontSize = `${sizes[i] * 2}px`; });
+            const channel = document.querySelector('.sp-channels tbody th');
+            const rationale = channel.nextElementSibling;
+            const channelBounds = channel.getBoundingClientRect();
+            const rationaleBounds = rationale.getBoundingClientRect();
+            const stacked = rationaleBounds.left === channelBounds.left && rationaleBounds.top >= channelBounds.bottom;
             const table = tableHeader.closest('table').getBoundingClientRect();
             const callout = tableHeader.closest('.sp-channels').getBoundingClientRect();
-            return { viewport: innerWidth, scroll: document.documentElement.scrollWidth, tableFits: table.left >= callout.left && table.right <= callout.right, initial, enlarged: parseFloat(getComputedStyle(tableHeader).fontSize) };
+            return { viewport: innerWidth, scroll: document.documentElement.scrollWidth, tableFits: table.left >= callout.left && table.right <= callout.right, stacked, initial, enlarged: parseFloat(getComputedStyle(tableHeader).fontSize) };
           });
           assert.equal(measured.enlarged, measured.initial * 2);
           assert.equal(measured.scroll, measured.viewport, `${width}px example ${example}: ${JSON.stringify(measured)}`);
+          assert.ok(measured.stacked, `${width}px: channel and rationale reflow into one column`);
           assert.ok(measured.tableFits, `${width}px example ${example}: rationale table fits its callout`);
         } finally { await context.close(); }
       }
