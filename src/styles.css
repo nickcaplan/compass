@@ -310,11 +310,12 @@ input.ctl{color:var(--text)}
 .pagecard{padding:28px 30px 26px;margin:10px 0 26px;max-width:760px;margin-left:auto;margin-right:auto}
 .pagesub{color:var(--muted);font-size:13.5px;max-width:560px;margin-bottom:22px}
 .pagebtn{margin-top:6px;border:0;border-radius:12px;padding:12px 22px;font-family:Poppins,sans-serif;font-weight:700;font-size:14px;cursor:pointer;background:linear-gradient(100deg,var(--accent),var(--accent2));color:var(--on-accent)}
-.planlist{display:grid;gap:14px}
+.planlist{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;container:saved-plan-list / inline-size}
 .plancard{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--line);border-radius:16px;padding:18px 20px;background:var(--inset)}
 .plancard .pc-main{min-width:0;flex:1}
-.plancard .pc-main>b{display:block;font-family:Poppins,sans-serif;font-size:15.5px;color:var(--text);margin-bottom:10px}
+.plancard .pc-main>b{display:block;font-family:Poppins,sans-serif;font-size:15.5px;color:var(--text);margin-bottom:10px;overflow-wrap:anywhere}
 .plancard .chips{margin:0 0 10px}
+.plancard .chip{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .pc-meta{font-size:11.5px;color:var(--faint);letter-spacing:.04em}
 .pc-actions{display:flex;gap:10px;align-items:center}
 .pc-actions .btn{white-space:nowrap;font-weight:700;font-family:Poppins,sans-serif;border-radius:12px;padding:11px 18px;font-size:13.5px;cursor:pointer;border:0;background:linear-gradient(100deg,var(--accent),var(--accent2));color:var(--on-accent)}
@@ -520,13 +521,14 @@ input.ctl{color:var(--text)}
 .saved-back:hover{color:var(--text)}
 .saved-back:focus-visible{outline:2px solid var(--accent-ink);outline-offset:4px;border-radius:3px}
 
-.saved-page-navigation{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}
-.saved-page-navigation .saved-back{margin:0;flex:none}
+.saved-page-navigation{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px}
+.saved-page-navigation .saved-back{margin:0;flex:0 1 auto;min-width:0;max-width:100%;overflow-wrap:anywhere}
 .saved-create{min-height:44px;padding:10px 14px;font-size:13px}
 .saved-plan-actions .cs-wrap{width:100%;min-width:0}
 .saved-plan-actions .cs-wrap .ghost{width:100%;min-height:46px;padding:10px 8px;font-size:13px}
 @media(max-width:400px){.saved-page-navigation{gap:8px}.saved-create{padding:10px 8px;font-size:12px}}
-.saved-page-navigation .saved-create{width:auto;flex:none}
+.saved-page-navigation .saved-create{width:auto;flex:0 1 auto;min-width:0;max-width:100%;margin-inline-start:auto;overflow-wrap:anywhere}
+.saved-page-navigation svg{flex:none}
 
 .saved-brief-head .saved-plan-copy[aria-label^="Plan link copied"]{color:var(--green)}
 
@@ -566,8 +568,8 @@ input.ctl{color:var(--text)}
 .confirm .btn.destructive:hover{background:#971D2A;border-color:#971D2A}
 .confirm .btn.destructive:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 /* Equal card actions: Edit is the primary action, Open is secondary. */
-.pc-actions{gap:10px}
-.pc-actions .pc-edit,.pc-actions .pc-open{display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;min-width:0;width:0;min-height:46px;padding:11px 10px;font-size:12px;white-space:nowrap;border-radius:12px;border:1px solid transparent}
+.pc-actions{gap:10px;align-items:stretch}
+.pc-actions .pc-edit,.pc-actions .pc-open{display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;min-width:0;width:0;min-height:46px;padding:11px 10px;font-size:12px;white-space:normal;overflow-wrap:anywhere;border-radius:12px;border:1px solid transparent}
 .pc-actions .pc-open{border-color:var(--line)}
 .pc-actions .pc-edit svg,.pc-actions .pc-open svg{width:12px;height:12px;flex:none}
 .is-expired .pc-actions .pc-open{width:100%}
@@ -577,6 +579,15 @@ input.ctl{color:var(--text)}
 .pc-share:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
 .pc-link-field{margin-top:48px;width:100%}
 @media(max-width:360px){.plancard{padding-top:64px}.plancard.is-expired{padding-top:18px}.plancard .pc-main{padding-right:0}.plancard.is-expired .pc-main{padding-top:12px}.plancard>.chip.expired{margin-right:98px;min-height:28px}}
+/* Put metadata below the utility icons when enlarged text needs the card's full width. */
+@container saved-plan-list (max-width:15em){
+  .plancard{padding-inline:14px;padding-top:64px}
+  .plancard.is-expired{padding-top:18px}
+  .plancard .pc-main{padding-right:0}
+  .plancard.is-expired .pc-main{padding-top:12px}
+  .plancard>.chip.expired{margin-right:98px}
+  .plancard .pc-main .chip{padding-inline:8px}
+}
 
 /* Card utility icons share one size, stroke and colour treatment. */
 .pc-share,.pc-delete{color:var(--muted)}
