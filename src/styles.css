@@ -78,7 +78,7 @@
 body{font-family:Roboto,system-ui,sans-serif;font-size:15px;line-height:1.55}
 .wrap{max-width:1240px;margin:0 auto;padding:0 40px}
 nav{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;padding:22px 0}
-.toprow{display:flex;align-items:flex-start;gap:20px;width:100%}
+.toprow{display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px;width:100%;container:planner-header / inline-size}
 .brand.lockup{width:auto;flex:none;flex-direction:column;align-items:flex-start;gap:4px}
 .byline{display:flex;align-items:center;gap:7px}
 .by{font-size:11px;letter-spacing:.06em;color:var(--muted)}
@@ -94,8 +94,13 @@ nav{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;padding:22px 0}
 .prodhome .mark .mc{fill:var(--bg)}
 .navlinks{display:flex;align-items:center;gap:26px;font-size:13.5px;font-weight:500;justify-content:flex-end}
 .navlinks button:not(.signin){background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0}
-.themebtn{width:34px;height:34px;flex:none;border-radius:50%;border:1px solid var(--line-mid)!important;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
+/* The visible navigation controls are at least finger-sized, without enlarging their labels. */
+.navlinks>button{min-inline-size:44px;min-block-size:44px;max-inline-size:100%;overflow-wrap:anywhere}
+.themebtn{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line-mid)!important;background:none;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center}
 .themebtn:hover{color:var(--accent-ink);border-color:var(--accent-line)!important}
+@container planner-header (max-width:14em){
+  .toprow>.navlinks{flex-basis:100%;justify-content:flex-start}
+}
 .signin{font:inherit;border-radius:999px;padding:9px 20px;font-weight:600;font-size:13px;cursor:pointer}
 .signin:has(.avatar){padding:4px;border-radius:50%}
 .signin .avatar{display:inline-flex;align-items:center;justify-content:center;width:2em;height:2em;min-width:26px;min-height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:13px;line-height:1}
