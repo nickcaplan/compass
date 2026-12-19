@@ -87,6 +87,10 @@ Report the result through the agent's normal channel:
 - On the data review page, filter by market and objective, open source details, include rows that require review and verify the shown counts against the underlying dataset.
 - Mocked figures are not live quotes or validated recommendations; report any copy or behaviour that implies otherwise.
 
+### Alignment consistency
+
+Alignment consistency (standing rule from Nick, 1 Dec 2026). Every PR gate and every scheduled production run must check alignment, not only overflow. At 1280px and 1440px desktop and at 320px and 390px phone, measure each content block's left edge, right edge and width (offsetLeft, offsetWidth) and compare it with its sibling blocks and the site's other pages. Flag mismatched right edges, different max-widths within one column, large dead space beside narrow blocks, ragged edges and elements off the page grid. Scroll first so lazy images load, and view full-resolution section crops, not only shrunk full-page screenshots. Overflow and clipping checks do not count as alignment. A PR gate runs this on every changed page and a mismatch blocks a pass. Scheduled runs cover changed pages, the homepage and one key page per site, rotating the rest, and the report says which pages were covered.
+
 ## Standing maintenance agents
 
 Four further standing prompts keep the site healthy between merges. Suggested cadences are marked on each; scheduling lives outside the repo. Findings are advice, not permission to change code: fixes still go through a PR with independent review and Nick's explicit merge approval. Each prompt reports verdict first (**No issues found**, **Issues found** or **Not checked**), then numbered findings with severity, reproduction or evidence and environment, then what was and was not checked. Open a GitHub issue for each actionable finding, after checking for duplicates.
