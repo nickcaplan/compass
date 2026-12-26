@@ -1,5 +1,7 @@
 # Contributing
 
+Use the [shared QA and release checklist](https://github.com/nickcaplan/site-qa/blob/main/qa/README.md) alongside this repository's own checks.
+
 ## Independent PR review
 
 Before a PR is presented for a merge decision, have a reviewer other than the author review the exact head commit. Read the complete diff, relevant surrounding code, existing instructions and linked requirements. Recheck the head before posting; a later code change needs review of the updated revision. Review is advice, not permission to merge: wait for Nick's explicit merge approval for that PR and confirm required checks are green. An urgent fix may skip checks only with Nick's explicit yes for that fix; never change branch protection to bypass checks.
