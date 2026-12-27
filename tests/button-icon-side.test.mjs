@@ -77,6 +77,7 @@ test('button icons sit to the right of the label', { timeout: 120000 }, async ()
       });
       await page.waitForFunction(() => { const g = document.querySelector('.gen'); return g && !g.disabled; });
       const brief = await page.evaluate(audit);
+      assert.ok(brief.some(b => /\bopill\b|\bmktpill\b/.test(b.cls)), `${width}: the objective, KPI and market pills are in the audit`);
       for (const b of brief) assert.ok(b.gap >= -1, `${width}: "${b.text}" (${b.cls}) draws its icon ${b.gap.toFixed(1)}px left of the label`);
 
       await page.evaluate(() => document.querySelector('.gen').click());
