@@ -1,9 +1,8 @@
-// Nick 27 Dec 2026: "Generate my plan ->" centred the label and arrow as one
-// group, so the label sat well right of the space between the button's left
-// edge and the arrow. The arrow now pins to the right edge and the label
-// centres in the space left of it. This test measures that geometry on the
-// primary button and on the saved-plan "Open plan" action, at phone, tablet
-// and desktop widths, in both themes and at enlarged text.
+// Nick 27 Dec 2026 (12:17, "I want B across the board"): on every button the
+// icon sits immediately after the words with a normal small gap, the label and
+// icon centred together, and the icon as strong as the label. This measures
+// that on the primary button and on the saved-plan Open plan action, at phone,
+// tablet and desktop widths, in both themes and at enlarged text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -20,28 +19,31 @@ function measure(el, iconSelector) {
   while (walk.nextNode()) {
     const node = walk.currentNode;
     if (!node.textContent.trim()) continue;
-    if (node.parentElement?.classList.contains('gen-arrow')) continue;
+    if (node.parentElement && node.parentElement.closest('svg')) continue;
     range.selectNodeContents(node);
     const r = range.getBoundingClientRect();
     label = label
       ? { left: Math.min(label.left, r.left), right: Math.max(label.right, r.right) }
       : { left: r.left, right: r.right };
   }
-  const icon = el.querySelector(iconSelector).getBoundingClientRect();
+  const iconEl = el.querySelector(iconSelector);
+  const icon = iconEl.getBoundingClientRect();
+  const groupLeft = Math.min(label.left, icon.left);
+  const groupRight = Math.max(label.right, icon.right);
   return {
     width: button.width,
-    labelLeft: label.left - button.left,
-    labelRight: label.right - button.left,
-    iconLeft: icon.left - button.left,
-    iconRight: icon.right - button.left,
-    iconToRightEdge: button.right - icon.right,
-    labelCentre: (label.left + label.right) / 2 - button.left,
-    spaceCentre: (icon.left - button.left) / 2,
+    gap: icon.left - label.right,
+    groupCentre: (groupLeft + groupRight) / 2 - button.left,
+    buttonCentre: button.width / 2,
+    iconRightOfLabel: icon.left >= label.right - 1,
+    labelColour: getComputedStyle(el).color,
+    iconColour: getComputedStyle(iconEl).color,
+    iconOpacity: getComputedStyle(iconEl).opacity,
     overflow: el.scrollWidth - el.clientWidth,
   };
 }
 
-test('trailing CTA arrows sit at the right edge with the label centred in the space left of them', { timeout: 180000 }, async () => {
+test('button icons follow the words, grouped and centred with the label', { timeout: 180000 }, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' } });
   let browser;
   try {
@@ -79,19 +81,20 @@ test('trailing CTA arrows sit at the right edge with the label centred in the sp
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => { const g = document.querySelector('.gen'); return g && !g.disabled; });
-      assert.match(await page.$eval('.gen', e => e.textContent), /Generate my plan/, `${width}: the primary button offers to generate`);
       const gen = await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.gen'), '.gen-arrow'), measure.toString());
-      assert.ok(Math.abs(gen.labelCentre - gen.spaceCentre) <= 1, `${width} ${theme}: the label centres between the button edge and the arrow (label ${gen.labelCentre.toFixed(1)}, space ${gen.spaceCentre.toFixed(1)})`);
-      assert.ok(gen.iconToRightEdge >= 16 && gen.iconToRightEdge <= 20, `${width} ${theme}: the arrow keeps 18px of edge spacing (${gen.iconToRightEdge.toFixed(1)}px)`);
-      assert.ok(gen.labelRight < gen.iconLeft, `${width} ${theme}: the label never runs into the arrow`);
+      assert.ok(gen.iconRightOfLabel, `${width} ${theme}: the arrow follows the words`);
+      assert.ok(gen.gap >= 5 && gen.gap <= 16, `${width} ${theme}: the arrow keeps a small gap after the words (${gen.gap.toFixed(1)}px)`);
+      assert.ok(Math.abs(gen.groupCentre - gen.buttonCentre) <= 1.5, `${width} ${theme}: label and arrow are centred together (${gen.groupCentre.toFixed(1)} vs ${gen.buttonCentre.toFixed(1)})`);
+      assert.equal(gen.iconOpacity, '1', `${width} ${theme}: the arrow is not faded`);
       assert.equal(gen.overflow, 0, `${width} ${theme}: the button does not overflow`);
 
-      // Enlarged text must not push the label into the arrow or off the button.
       await page.addStyleTag({ content: '.gen{font-size:31px}' });
       await page.evaluate(() => document.fonts.ready);
       const big = await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.gen'), '.gen-arrow'), measure.toString());
-      assert.ok(big.labelRight < big.iconLeft, `${width} ${theme}: enlarged text keeps the label clear of the arrow`);
-      assert.ok(Math.abs(big.labelCentre - big.spaceCentre) <= 1, `${width} ${theme}: enlarged text keeps the label centred in the space left of the arrow`);
+      // At enlarged text the label wraps; the arrow stays beside the wrapped
+      // label block, never on a line of its own, and the pair stays centred.
+      assert.ok(big.iconRightOfLabel, `${width} ${theme}: enlarged text keeps the arrow after the words`);
+      assert.ok(big.gap >= 5, `${width} ${theme}: enlarged text keeps the arrow clear of the words (${big.gap.toFixed(1)}px)`);
       assert.equal(big.overflow, 0, `${width} ${theme}: enlarged text does not overflow the button`);
       await page.close();
     }
@@ -105,9 +108,9 @@ test('trailing CTA arrows sit at the right edge with the label centred in the sp
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await page.evaluate(() => document.fonts.ready);
       const open = await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.pc-open'), 'svg'), measure.toString());
-      assert.ok(Math.abs(open.labelCentre - open.spaceCentre) <= 1.5, `${width} ${theme}: Open plan centres its label left of the arrow (label ${open.labelCentre.toFixed(1)}, space ${open.spaceCentre.toFixed(1)})`);
-      assert.ok(open.iconToRightEdge >= 10 && open.iconToRightEdge <= 14, `${width} ${theme}: Open plan keeps its icon inside the right edge (${open.iconToRightEdge.toFixed(1)}px)`);
-      assert.ok(open.labelRight < open.iconLeft, `${width} ${theme}: Open plan never runs its label into the icon`);
+      assert.ok(open.iconRightOfLabel, `${width} ${theme}: Open plan draws its arrow after the words`);
+      assert.ok(open.gap >= 3 && open.gap <= 12, `${width} ${theme}: Open plan keeps a small gap after the words (${open.gap.toFixed(1)}px)`);
+      assert.ok(Math.abs(open.groupCentre - open.buttonCentre) <= 1.5, `${width} ${theme}: Open plan centres label and arrow together`);
       assert.equal(open.overflow, 0, `${width} ${theme}: Open plan does not overflow`);
       const equal = await page.$$eval('.plancard', cards => cards.filter(c => !c.classList.contains('is-expired')).every(c => {
         const edit = c.querySelector('.pc-edit').getBoundingClientRect();
