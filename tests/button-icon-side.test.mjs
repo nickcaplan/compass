@@ -12,7 +12,7 @@ const CHROME = process.env.CHROME_PATH ?? (process.platform === 'darwin' ? '/App
 function audit() {
   const out = [];
   for (const button of document.querySelectorAll('button')) {
-    if (button.closest('.pill, .opill, .mktpill, .prodhome, .calbtn, .themebtn, .password-reveal')) continue;
+    if (button.closest('.prodhome, .calbtn, .themebtn, .password-reveal')) continue;
     const svg = button.querySelector(':scope > svg');
     if (!svg) continue;
     const text = button.textContent.replace(/\s+/g, ' ').trim();
