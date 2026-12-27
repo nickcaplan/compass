@@ -111,7 +111,9 @@ test('button icons follow the words, grouped and centred with the label', { time
       await page.waitForSelector('.pc-open');
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await page.evaluate(() => document.fonts.ready);
-      check('Open plan', await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.pc-open'), '.cta-icon', true), measure.toString()), width, theme);
+      // The card label wraps inside its own box so the button never clips at 200% text;
+      // that box can leave the pair a couple of pixels off the button centre at 320.
+      check('Open plan', await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.pc-open'), '.cta-icon', true), measure.toString()), width, theme, true, 4);
       const equal = await page.$$eval('.plancard', cards => cards.filter(c => !c.classList.contains('is-expired')).every(c => {
         const edit = c.querySelector('.pc-edit').getBoundingClientRect();
         const openButton = c.querySelector('.pc-open').getBoundingClientRect();

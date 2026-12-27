@@ -42,7 +42,7 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       assert.equal(await p.$('.secondary .pdf-report .pdf-icon-notice'), null, `${width}: no toast when the PDF is ready, the tick is enough`);
       assert.equal(await p.$eval('.secondary .pdf-report [role=status]', e => e.textContent), 'PDF ready', `${width}: screen readers still hear that it is ready`);
       assert.equal(await p.$('.secondary .pdf-report .pdf-spinner'), null, `${width}: spinner gone once ready`);
-      assert.notEqual(await p.$eval('.secondary .pdf-report .pdf-tick svg', e => getComputedStyle(e).stroke), 'none', `${width}: tick is drawn`);
+      assert.notEqual(await p.$eval('.secondary .pdf-report .pdf-tick', e => getComputedStyle(e).maskImage || getComputedStyle(e).webkitMaskImage), 'none', `${width}: tick is drawn`);
       assert.ok(await p.$eval('.secondary .pdf-report button', e => e.classList.contains('pdf-got')), `${width}: the button turns yellow once the PDF is ready`);
       assert.match(await p.$eval('.secondary .pdf-report button', e => getComputedStyle(e).backgroundImage), /linear-gradient/, `${width}: the yellow is the accent gradient`);
       await delay(250);

@@ -13,7 +13,7 @@ function audit() {
   const out = [];
   for (const button of document.querySelectorAll('button')) {
     if (button.closest('.prodhome, .calbtn, .themebtn, .password-reveal')) continue;
-    const svg = button.querySelector(':scope > svg, :scope > .cta-icon, :scope > .gen-arrow');
+    const svg = button.querySelector(':scope > svg, :scope .cta-icon, :scope .gen-arrow');
     if (!svg) continue;
     const text = button.textContent.replace(/\s+/g, ' ').trim();
     if (!text) continue;

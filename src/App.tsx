@@ -198,7 +198,7 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
     try { await downloadPlanPdf(brief, picks); setStatus('ready'); setDoneKey(contentKey); } catch { setStatus('error'); }
   }
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
-    <button type="button" className={'ghost' + (labelled ? ' icon-right' : '') + (doneKey === contentKey ? ' pdf-got' : '')} aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <><span className="cs-label">Download PDF</span>{icon}</> : icon}</button>
+    <button type="button" className={'ghost' + (labelled ? ' icon-right' : '') + (doneKey === contentKey ? ' pdf-got' : '')} aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cta-label"><span className="cs-label">Download PDF</span>{icon}</span> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {status === 'error' && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
@@ -2121,8 +2121,8 @@ export default function App() {
       {savedBriefReadOnly || editingSaved ? (
         <header className="saved-page-head">
           <div className="saved-page-navigation">
-            <button type="button" className="saved-back icon-right" onClick={() => editingSaved ? backFromEdit() : go('plans')}>{editingSaved && window.history.state?.compassEditFrom === 'view' ? 'Back to plan' : 'View all plans'}<CtaIcon kind="back" /></button>
-            <button type="button" className="ghost saved-create icon-right" onClick={reset}>Create another<CtaIcon kind="plus" /></button>
+            <button type="button" className="saved-back icon-right" onClick={() => editingSaved ? backFromEdit() : go('plans')}><span className="cta-label">{editingSaved && window.history.state?.compassEditFrom === 'view' ? 'Back to plan' : 'View all plans'}<CtaIcon kind="back" /></span></button>
+            <button type="button" className="ghost saved-create icon-right" onClick={reset}><span className="cta-label">Create another<CtaIcon kind="plus" /></span></button>
           </div>
           <h1>{viewBrief.name || 'Untitled campaign'}</h1>
         </header>
@@ -2183,7 +2183,7 @@ export default function App() {
 
           {demoMode && !editingSaved && <>
           <button type="button" className="demofill icon-right" onClick={() => fillDemo()}>
-            {hasFilled ? 'Try another example' : 'Fill it in for me'}<CtaIcon kind="sparkles" />
+            <span className="cta-label">{hasFilled ? 'Try another example' : 'Fill it in for me'}<CtaIcon kind="sparkles" /></span>
           </button>
           <div className="demohint">{cueGen ? 'Example filled. Building your plan next...' : 'Fills an example and builds your plan'}</div>
           </>}
@@ -2326,18 +2326,18 @@ export default function App() {
               <div className="secondary" ref={saveRowRef}>
                 {editingSaved ? (
                   <>
-                    <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>Save changes<CtaIcon kind="save" /></button>
-                    <button type="button" className="ghost icon-right" onClick={cancelEditSaved}>Cancel<CtaIcon kind="cancel" /></button>
+                    <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}><span className="cta-label">Save changes<CtaIcon kind="save" /></span></button>
+                    <button type="button" className="ghost icon-right" onClick={cancelEditSaved}><span className="cta-label">Cancel<CtaIcon kind="cancel" /></span></button>
                   </>
                 ) : (!viewingSaved || justSavedId === savedEntry?.id) && (
                   <>
                     {viewingSaved ? (
-                      <button type="button" className="ghost saved icon-right" disabled>Saved<CtaIcon kind="check" /></button>
+                      <button type="button" className="ghost saved icon-right" disabled><span className="cta-label">Saved<CtaIcon kind="check" /></span></button>
                     ) : (
-                      <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>Save plan<CtaIcon kind="save" /></button>
+                      <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}><span className="cta-label">Save plan<CtaIcon kind="save" /></span></button>
                     )}
                     <DownloadReportButton brief={submittedBrief} picks={optionPicks} labelled />
-                    <button type="button" className="ghost icon-right" onClick={reset}>Create another<CtaIcon kind="plus" /></button>
+                    <button type="button" className="ghost icon-right" onClick={reset}><span className="cta-label">Create another<CtaIcon kind="plus" /></span></button>
                   </>
                 )}
               </div>
@@ -2452,8 +2452,8 @@ export default function App() {
                       </div>
                     </div>
                     <div className="pc-actions">
-                      {!campaignEnded(sp.brief.end) && <button type="button" className="btn pc-edit icon-right" onClick={() => navigation.navigate({ page: 'planner', planId: sp.id, reload: true, edit: true })}>Edit<CtaIcon kind="edit" /></button>}
-                      <button type="button" className="ghost pc-open" onClick={() => openPlan(sp)}>Open plan<CtaIcon kind="open" /></button>
+                      {!campaignEnded(sp.brief.end) && <button type="button" className="btn pc-edit icon-right" onClick={() => navigation.navigate({ page: 'planner', planId: sp.id, reload: true, edit: true })}><span className="cta-label">Edit<CtaIcon kind="edit" /></span></button>}
+                      <button type="button" className="ghost pc-open" onClick={() => openPlan(sp)}><span className="cta-label">Open plan<CtaIcon kind="open" /></span></button>
 
                     </div>
                   </div>
