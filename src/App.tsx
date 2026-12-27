@@ -2265,7 +2265,7 @@ export default function App() {
               building the first plan. */}
           {stage !== 'plan' && (
           <button ref={genRef} className={`gen${cueGen ? ' cue' : ''}`} type="button" aria-describedby={missingForRegeneration.length ? 'regenerate-required' : undefined} disabled={count < 6 || nameTooLong || stage === 'generating'} onClick={generate}>
-            {hasGenerated ? 'Regenerate my' : 'Generate my'} <span className="gen-tail">plan <span className="gen-arrow">&rarr;</span></span>
+            {hasGenerated ? 'Regenerate my plan' : 'Generate my plan'} <span className="gen-arrow" aria-hidden="true">&rarr;</span>
           </button>
           )}
           {missingForRegeneration.length > 0 && stage !== 'generating' && (

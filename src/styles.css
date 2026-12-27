@@ -134,15 +134,16 @@ input[type="date"].ctl::-webkit-calendar-picker-indicator{display:none}
 .pills{display:flex;gap:8px;flex-wrap:wrap}
 .pill{border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;background:none;font-family:Roboto,system-ui,sans-serif}
 .pill.more{border-style:dashed}
-.gen{width:100%;margin-top:22px;border:0;border-radius:12px;padding:15px;font-family:Poppins,sans-serif;font-weight:700;font-size:15.5px;cursor:pointer}
-.gen .gen-tail{display:inline-block;white-space:nowrap}
-.gen .gen-arrow{opacity:.7;font-weight:500}
+.gen{position:relative;width:100%;margin-top:22px;border:0;border-radius:12px;padding:15px;padding-right:calc(33px + 1em);font-family:Poppins,sans-serif;font-weight:700;font-size:15.5px;cursor:pointer}
+/* The arrow is pinned to the right edge, so the label centres in the space left of it
+   rather than centring label and arrow together (Nick, 27 Dec 2026). */
+.gen .gen-arrow{position:absolute;right:18px;top:50%;transform:translateY(-50%);opacity:.7;font-weight:500}
 .demofill{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;border:1.5px dashed var(--accent-line);color:var(--accent-ink);border-radius:12px;padding:11px 14px;font-family:Poppins,sans-serif;font-weight:600;font-size:13.5px;cursor:pointer;background:rgba(254,202,10,.05);transition:border-color .15s ease,background .15s ease}
 .demofill:hover{border-color:var(--accent-ink);background:rgba(254,202,10,.09)}
 .demohint{font-size:11.5px;color:var(--faint);text-align:center;margin:7px 0 18px}
 .gen.cue{animation:gencue 1.4s ease-in-out 3}
 @keyframes gencue{0%,100%{transform:scale(1);box-shadow:0 8px 30px rgba(254,202,10,.22)}50%{transform:scale(1.035);box-shadow:0 0 0 4px var(--accent-line),0 10px 34px rgba(254,202,10,.4)}}
-.gen:disabled{opacity:1;cursor:not-allowed;background:var(--inset);color:var(--muted);border:1px solid var(--line-mid);padding:14px 15px;box-shadow:none}
+.gen:disabled{opacity:1;cursor:not-allowed;background:var(--inset);color:var(--muted);border:1px solid var(--line-mid);padding:14px 15px;padding-right:calc(33px + 1em);box-shadow:none}
 .plan{padding:28px 30px 26px;min-height:420px}
 .planhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:16px;margin-bottom:20px}
 .planhead h2{font-family:Poppins,sans-serif;font-size:24px;font-weight:700;color:var(--text)}
@@ -582,7 +583,7 @@ input.ctl{color:var(--text)}
 /* Equal card actions: Edit is the primary action, Open is secondary. */
 .pc-actions{gap:10px;align-items:stretch}
 .pc-actions .pc-edit,.pc-actions .pc-open{display:flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;min-width:0;width:0;min-height:46px;padding:11px 10px;font-size:12px;white-space:normal;overflow-wrap:anywhere;border-radius:12px;border:1px solid transparent}
-.pc-actions .pc-open{border-color:var(--line)}
+.pc-actions .pc-open{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;border-color:var(--line)}
 .pc-actions .pc-edit svg,.pc-actions .pc-open svg{width:12px;height:12px;flex:none}
 .is-expired .pc-actions .pc-open{width:100%}
 
