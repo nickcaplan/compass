@@ -13,7 +13,7 @@ function audit() {
   const out = [];
   for (const button of document.querySelectorAll('button')) {
     if (button.closest('.prodhome, .calbtn, .themebtn, .password-reveal')) continue;
-    const svg = button.querySelector(':scope > svg');
+    const svg = button.querySelector(':scope > svg, :scope > .cta-icon, :scope > .gen-arrow');
     if (!svg) continue;
     const text = button.textContent.replace(/\s+/g, ' ').trim();
     if (!text) continue;
@@ -30,7 +30,10 @@ function audit() {
     }
     if (!label) continue;
     const icon = svg.getBoundingClientRect();
-    out.push({ text, labelRight: label.right, iconLeft: icon.left, gap: icon.left - label.right, cls: button.className });
+    // Masked icons are empty inline boxes: the painted icon is the last 1em of the box.
+    const masked = svg.classList.contains('cta-icon') || svg.classList.contains('gen-arrow');
+    const iconLeft = masked ? icon.right - parseFloat(getComputedStyle(button).fontSize) : icon.left;
+    out.push({ text, labelRight: label.right, iconLeft, gap: iconLeft - label.right, cls: button.className });
   }
   return out;
 }

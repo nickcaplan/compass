@@ -28,47 +28,10 @@ const iconProps = {
   'aria-hidden': true,
 } as const;
 
-function IconSave() {
-  return (
-    <svg {...iconProps}>
-      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-    </svg>
-  );
-}
-
 function IconCheck() {
   return (
     <svg {...iconProps}>
       <path d="M20 6 9 17l-5-5" />
-    </svg>
-  );
-}
-
-function IconDownload() {
-  return (
-    <svg {...iconProps}>
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <path d="M7 10l5 5 5-5" />
-      <path d="M12 15V3" />
-    </svg>
-  );
-}
-
-function IconPlus() {
-  return (
-    <svg {...iconProps}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8" />
-      <path d="M8 12h8" />
-    </svg>
-  );
-}
-
-function IconCancel() {
-  return (
-    <svg {...iconProps}>
-      <path d="M18 6 6 18" />
-      <path d="M6 6l12 12" />
     </svg>
   );
 }
@@ -93,15 +56,6 @@ function IconEdit() {
   );
 }
 
-function IconBack() {
-  return (
-    <svg {...iconProps}>
-      <path d="M19 12H5" />
-      <path d="M12 19l-7-7 7-7" />
-    </svg>
-  );
-}
-
 function IconTrash() {
   return (
     <svg {...iconProps}>
@@ -112,17 +66,12 @@ function IconTrash() {
   );
 }
 
-function IconOpen() {
-  return (
-    <svg {...iconProps}>
-      <path d="M5 12h14" />
-      <path d="M12 5l7 7-7 7" />
-    </svg>
-  );
-}
-
 function IconArrow() {
   return <span className="gen-arrow" aria-hidden="true" />;
+}
+
+function CtaIcon({ kind }: { kind: string }) {
+  return <span className={`cta-icon cta-icon-${kind}`} aria-hidden="true" />;
 }
 
 type ConfirmDialogProps = {
@@ -242,7 +191,7 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
   }, [status]);
   const message = status === 'loading' ? 'Preparing PDF...' : status === 'ready' ? 'PDF ready' : status === 'error' ? 'Could not create PDF. Try again.' : '';
-  const icon = status === 'loading' ? <span className="pdf-spinner" aria-hidden="true" /> : status === 'ready' ? <span className="pdf-tick" aria-hidden="true"><IconCheck /></span> : <IconDownload />;
+  const icon = status === 'loading' ? <span className="pdf-spinner" aria-hidden="true" /> : status === 'ready' ? <span className="pdf-tick cta-icon cta-icon-check" aria-hidden="true" /> : <CtaIcon kind="download" />;
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');
@@ -2172,8 +2121,8 @@ export default function App() {
       {savedBriefReadOnly || editingSaved ? (
         <header className="saved-page-head">
           <div className="saved-page-navigation">
-            <button type="button" className="saved-back icon-right" onClick={() => editingSaved ? backFromEdit() : go('plans')}><IconBack />{editingSaved && window.history.state?.compassEditFrom === 'view' ? 'Back to plan' : 'View all plans'}</button>
-            <button type="button" className="ghost saved-create icon-right" onClick={reset}><IconPlus />Create another</button>
+            <button type="button" className="saved-back icon-right" onClick={() => editingSaved ? backFromEdit() : go('plans')}>{editingSaved && window.history.state?.compassEditFrom === 'view' ? 'Back to plan' : 'View all plans'}<CtaIcon kind="back" /></button>
+            <button type="button" className="ghost saved-create icon-right" onClick={reset}>Create another<CtaIcon kind="plus" /></button>
           </div>
           <h1>{viewBrief.name || 'Untitled campaign'}</h1>
         </header>
@@ -2234,12 +2183,7 @@ export default function App() {
 
           {demoMode && !editingSaved && <>
           <button type="button" className="demofill icon-right" onClick={() => fillDemo()}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 4l1.2 3.2L19.5 8.5l-3.3 1.3L15 13l-1.2-3.2L10.5 8.5l3.3-1.3L15 4z" />
-              <path d="M6 11l.9 2.4 2.4.9-2.4.9L6 17.6l-.9-2.4-2.4-.9 2.4-.9L6 11z" />
-              <path d="M17.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z" />
-            </svg>
-            {hasFilled ? 'Try another example' : 'Fill it in for me'}
+            {hasFilled ? 'Try another example' : 'Fill it in for me'}<CtaIcon kind="sparkles" />
           </button>
           <div className="demohint">{cueGen ? 'Example filled. Building your plan next...' : 'Fills an example and builds your plan'}</div>
           </>}
@@ -2382,33 +2326,18 @@ export default function App() {
               <div className="secondary" ref={saveRowRef}>
                 {editingSaved ? (
                   <>
-                    <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
-                      <IconSave />
-                      Save changes
-                    </button>
-                    <button type="button" className="ghost icon-right" onClick={cancelEditSaved}>
-                      <IconCancel />
-                      Cancel
-                    </button>
+                    <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>Save changes<CtaIcon kind="save" /></button>
+                    <button type="button" className="ghost icon-right" onClick={cancelEditSaved}>Cancel<CtaIcon kind="cancel" /></button>
                   </>
                 ) : (!viewingSaved || justSavedId === savedEntry?.id) && (
                   <>
                     {viewingSaved ? (
-                      <button type="button" className="ghost saved icon-right" disabled>
-                        <IconCheck />
-                        Saved
-                      </button>
+                      <button type="button" className="ghost saved icon-right" disabled>Saved<CtaIcon kind="check" /></button>
                     ) : (
-                      <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
-                        <IconSave />
-                        Save plan
-                      </button>
+                      <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>Save plan<CtaIcon kind="save" /></button>
                     )}
                     <DownloadReportButton brief={submittedBrief} picks={optionPicks} labelled />
-                    <button type="button" className="ghost icon-right" onClick={reset}>
-                      <IconPlus />
-                      Create another
-                    </button>
+                    <button type="button" className="ghost icon-right" onClick={reset}>Create another<CtaIcon kind="plus" /></button>
                   </>
                 )}
               </div>
@@ -2523,11 +2452,8 @@ export default function App() {
                       </div>
                     </div>
                     <div className="pc-actions">
-                      {!campaignEnded(sp.brief.end) && <button type="button" className="btn pc-edit icon-right" onClick={() => navigation.navigate({ page: 'planner', planId: sp.id, reload: true, edit: true })}><IconEdit />Edit</button>}
-                      <button type="button" className="ghost pc-open" onClick={() => openPlan(sp)}>
-                        Open plan
-                        <IconOpen />
-                      </button>
+                      {!campaignEnded(sp.brief.end) && <button type="button" className="btn pc-edit icon-right" onClick={() => navigation.navigate({ page: 'planner', planId: sp.id, reload: true, edit: true })}>Edit<CtaIcon kind="edit" /></button>}
+                      <button type="button" className="ghost pc-open" onClick={() => openPlan(sp)}>Open plan<CtaIcon kind="open" /></button>
 
                     </div>
                   </div>
