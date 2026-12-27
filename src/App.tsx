@@ -122,7 +122,7 @@ function IconOpen() {
 }
 
 function IconArrow() {
-  return <svg className="gen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15" /><path d="m13 6 6 6-6 6" /></svg>;
+  return <span className="gen-arrow" aria-hidden="true" />;
 }
 
 type ConfirmDialogProps = {
@@ -2269,7 +2269,7 @@ export default function App() {
               building the first plan. */}
           {stage !== 'plan' && (
           <button ref={genRef} className={`gen${cueGen ? ' cue' : ''}`} type="button" aria-describedby={missingForRegeneration.length ? 'regenerate-required' : undefined} disabled={count < 6 || nameTooLong || stage === 'generating'} onClick={generate}>
-            {hasGenerated ? 'Regenerate my plan' : 'Generate my plan'} <IconArrow />
+            <span className="gen-label">{hasGenerated ? 'Regenerate my plan' : 'Generate my plan'}<IconArrow /></span>
           </button>
           )}
           {missingForRegeneration.length > 0 && stage !== 'generating' && (

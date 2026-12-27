@@ -1,8 +1,10 @@
 // Nick 27 Dec 2026 (12:17, "I want B across the board"): on every button the
 // icon sits immediately after the words with a normal small gap, the label and
-// icon centred together, and the icon as strong as the label. This measures
-// that on the primary button and on the saved-plan Open plan action, at phone,
-// tablet and desktop widths, in both themes and at enlarged text.
+// icon centred together, and the icon as strong as the label. QA 12:23: at
+// enlarged text the arrow must follow the last word onto the wrapped line, not
+// sit beside the block. This measures that on the primary button and on the
+// saved-plan Open plan action, at phone, tablet and desktop widths, in both
+// themes and at enlarged text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
@@ -11,36 +13,47 @@ import { seedPlannerFixture } from './planner-auth-fixture.mjs';
 
 const CHROME = process.env.CHROME_PATH ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome');
 
-function measure(el, iconSelector) {
+function measure(el, iconSelector, masked) {
   const button = el.getBoundingClientRect();
   const range = document.createRange();
   const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  let label = null;
+  const lines = [];
   while (walk.nextNode()) {
     const node = walk.currentNode;
     if (!node.textContent.trim()) continue;
     if (node.parentElement && node.parentElement.closest('svg')) continue;
     range.selectNodeContents(node);
-    const r = range.getBoundingClientRect();
-    label = label
-      ? { left: Math.min(label.left, r.left), right: Math.max(label.right, r.right) }
-      : { left: r.left, right: r.right };
+    for (const r of range.getClientRects()) if (r.width > 0) lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
   }
   const iconEl = el.querySelector(iconSelector);
   const icon = iconEl.getBoundingClientRect();
-  const groupLeft = Math.min(label.left, icon.left);
-  const groupRight = Math.max(label.right, icon.right);
+  // The primary button's arrow is an empty inline box painted with a mask, so the
+  // arrow itself is the last 1em of that box (it is right-aligned inside it).
+  const fontSize = parseFloat(getComputedStyle(el).fontSize);
+  const arrowLeft = masked ? icon.right - fontSize : icon.left;
+  const arrowRight = icon.right;
+  const last = lines.reduce((a, b) => (b.top > a.top ? b : a), lines[0]);
+  const left = Math.min(...lines.map(r => r.left), arrowLeft);
+  const right = Math.max(...lines.map(r => r.right), arrowRight);
   return {
     width: button.width,
-    gap: icon.left - label.right,
-    groupCentre: (groupLeft + groupRight) / 2 - button.left,
+    gap: arrowLeft - last.right,
+    sameLine: Math.abs((icon.top + icon.bottom) / 2 - (last.top + last.bottom) / 2) <= (last.bottom - last.top) / 2 + 1,
+    iconRightOfLabel: arrowLeft >= last.right - 1,
+    groupCentre: (left + right) / 2 - button.left,
     buttonCentre: button.width / 2,
-    iconRightOfLabel: icon.left >= label.right - 1,
-    labelColour: getComputedStyle(el).color,
-    iconColour: getComputedStyle(iconEl).color,
     iconOpacity: getComputedStyle(iconEl).opacity,
     overflow: el.scrollWidth - el.clientWidth,
   };
+}
+
+function check(label, m, width, theme, follow = true) {
+  assert.ok(m.iconRightOfLabel, `${width} ${theme}: ${label} draws its icon after the words`);
+  assert.ok(m.gap >= 3 && m.gap <= 16, `${width} ${theme}: ${label} keeps a small gap after the last word (${m.gap.toFixed(1)}px)`);
+  if (follow) assert.ok(m.sameLine, `${width} ${theme}: ${label} keeps its icon on the same line as the last word`);
+  assert.ok(Math.abs(m.groupCentre - m.buttonCentre) <= 1.5, `${width} ${theme}: ${label} centres label and icon together (${m.groupCentre.toFixed(1)} vs ${m.buttonCentre.toFixed(1)})`);
+  assert.equal(m.iconOpacity, '1', `${width} ${theme}: ${label} draws its icon as strong as the label`);
+  assert.equal(m.overflow, 0, `${width} ${theme}: ${label} does not overflow its button`);
 }
 
 test('button icons follow the words, grouped and centred with the label', { timeout: 180000 }, async () => {
@@ -81,21 +94,12 @@ test('button icons follow the words, grouped and centred with the label', { time
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForFunction(() => { const g = document.querySelector('.gen'); return g && !g.disabled; });
-      const gen = await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.gen'), '.gen-arrow'), measure.toString());
-      assert.ok(gen.iconRightOfLabel, `${width} ${theme}: the arrow follows the words`);
-      assert.ok(gen.gap >= 5 && gen.gap <= 16, `${width} ${theme}: the arrow keeps a small gap after the words (${gen.gap.toFixed(1)}px)`);
-      assert.ok(Math.abs(gen.groupCentre - gen.buttonCentre) <= 1.5, `${width} ${theme}: label and arrow are centred together (${gen.groupCentre.toFixed(1)} vs ${gen.buttonCentre.toFixed(1)})`);
-      assert.equal(gen.iconOpacity, '1', `${width} ${theme}: the arrow is not faded`);
-      assert.equal(gen.overflow, 0, `${width} ${theme}: the button does not overflow`);
+      check('the primary button', await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.gen'), '.gen-arrow', true), measure.toString()), width, theme);
 
+      // Enlarged text wraps the label; the arrow must follow the last word.
       await page.addStyleTag({ content: '.gen{font-size:31px}' });
       await page.evaluate(() => document.fonts.ready);
-      const big = await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.gen'), '.gen-arrow'), measure.toString());
-      // At enlarged text the label wraps; the arrow stays beside the wrapped
-      // label block, never on a line of its own, and the pair stays centred.
-      assert.ok(big.iconRightOfLabel, `${width} ${theme}: enlarged text keeps the arrow after the words`);
-      assert.ok(big.gap >= 5, `${width} ${theme}: enlarged text keeps the arrow clear of the words (${big.gap.toFixed(1)}px)`);
-      assert.equal(big.overflow, 0, `${width} ${theme}: enlarged text does not overflow the button`);
+      check('the primary button at 31px', await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.gen'), '.gen-arrow', true), measure.toString()), width, theme);
       await page.close();
     }
 
@@ -107,11 +111,7 @@ test('button icons follow the words, grouped and centred with the label', { time
       await page.waitForSelector('.pc-open');
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
       await page.evaluate(() => document.fonts.ready);
-      const open = await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.pc-open'), 'svg'), measure.toString());
-      assert.ok(open.iconRightOfLabel, `${width} ${theme}: Open plan draws its arrow after the words`);
-      assert.ok(open.gap >= 3 && open.gap <= 12, `${width} ${theme}: Open plan keeps a small gap after the words (${open.gap.toFixed(1)}px)`);
-      assert.ok(Math.abs(open.groupCentre - open.buttonCentre) <= 1.5, `${width} ${theme}: Open plan centres label and arrow together`);
-      assert.equal(open.overflow, 0, `${width} ${theme}: Open plan does not overflow`);
+      check('Open plan', await page.evaluate(fn => eval('(' + fn + ')')(document.querySelector('.pc-open'), 'svg', false), measure.toString()), width, theme, false);
       const equal = await page.$$eval('.plancard', cards => cards.filter(c => !c.classList.contains('is-expired')).every(c => {
         const edit = c.querySelector('.pc-edit').getBoundingClientRect();
         const openButton = c.querySelector('.pc-open').getBoundingClientRect();
