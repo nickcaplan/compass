@@ -137,7 +137,7 @@ input[type="date"].ctl::-webkit-calendar-picker-indicator{display:none}
 .gen{position:relative;width:100%;margin-top:22px;border:0;border-radius:12px;padding:15px;padding-right:calc(33px + 1em);font-family:Poppins,sans-serif;font-weight:700;font-size:15.5px;cursor:pointer}
 /* The arrow is pinned to the right edge, so the label centres in the space left of it
    rather than centring label and arrow together (Nick, 27 Dec 2026). */
-.gen .gen-arrow{position:absolute;right:18px;top:50%;transform:translateY(-50%);opacity:.7;font-weight:500}
+.gen .gen-arrow{position:absolute;right:18px;top:50%;width:1em;height:1em;transform:translateY(-50%)}
 .demofill{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;border:1.5px dashed var(--accent-line);color:var(--accent-ink);border-radius:12px;padding:11px 14px;font-family:Poppins,sans-serif;font-weight:600;font-size:13.5px;cursor:pointer;background:rgba(254,202,10,.05);transition:border-color .15s ease,background .15s ease}
 .demofill:hover{border-color:var(--accent-ink);background:rgba(254,202,10,.09)}
 .demohint{font-size:11.5px;color:var(--faint);text-align:center;margin:7px 0 18px}
@@ -769,3 +769,11 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
   .layout.brief-first > .plan > .empty h3 { font-size:clamp(1rem, 5vw, 1.25rem); overflow-wrap:anywhere; }
   .objkpi-kpis .kpipill { white-space:normal; overflow-wrap:anywhere; }
 }
+
+/* Icons sit on the right of a button label on every page (Nick, 27 Dec 2026):
+   the label takes the free space and the icon keeps its own at the edge. */
+.icon-right{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center}
+.icon-right>svg,.icon-right>.pdf-spinner,.icon-right>.pdf-tick{order:2;justify-self:end}
+.icon-right>svg{width:1em;height:1em;flex:none}
+.pc-actions .pc-edit.icon-right{display:grid;grid-template-columns:1fr auto;column-gap:6px}
+.pc-actions .pc-edit.icon-right svg{order:2;width:12px;height:12px}

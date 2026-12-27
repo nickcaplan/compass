@@ -121,6 +121,10 @@ function IconOpen() {
   );
 }
 
+function IconArrow() {
+  return <svg className="gen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15" /><path d="m13 6 6 6-6 6" /></svg>;
+}
+
 type ConfirmDialogProps = {
   title: string;
   body: string;
@@ -245,7 +249,7 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
     try { await downloadPlanPdf(brief, picks); setStatus('ready'); setDoneKey(contentKey); } catch { setStatus('error'); }
   }
   return <span className={`cs-wrap${labelled ? '' : ' cs-compact'} pdf-report`} ref={wrap}>
-    <button type="button" className={'ghost' + (doneKey === contentKey ? ' pdf-got' : '')} aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <span className="cs-label">{icon}Download PDF</span> : icon}</button>
+    <button type="button" className={'ghost' + (labelled ? ' icon-right' : '') + (doneKey === contentKey ? ' pdf-got' : '')} aria-label="Download PDF" aria-busy={status === 'loading'} aria-disabled={status === 'loading'} onClick={download}>{labelled ? <><span className="cs-label">Download PDF</span>{icon}</> : icon}</button>
     <span className="sr-only" role="status" aria-live="polite">{message}</span>
     {status === 'error' && <span className="pdf-icon-notice" aria-hidden="true">{message}</span>}
   </span>;
@@ -2168,8 +2172,8 @@ export default function App() {
       {savedBriefReadOnly || editingSaved ? (
         <header className="saved-page-head">
           <div className="saved-page-navigation">
-            <button type="button" className="saved-back" onClick={() => editingSaved ? backFromEdit() : go('plans')}><IconBack />{editingSaved && window.history.state?.compassEditFrom === 'view' ? 'Back to plan' : 'View all plans'}</button>
-            <button type="button" className="ghost saved-create" onClick={reset}><IconPlus />Create another</button>
+            <button type="button" className="saved-back icon-right" onClick={() => editingSaved ? backFromEdit() : go('plans')}><IconBack />{editingSaved && window.history.state?.compassEditFrom === 'view' ? 'Back to plan' : 'View all plans'}</button>
+            <button type="button" className="ghost saved-create icon-right" onClick={reset}><IconPlus />Create another</button>
           </div>
           <h1>{viewBrief.name || 'Untitled campaign'}</h1>
         </header>
@@ -2229,7 +2233,7 @@ export default function App() {
           <div className="hint">{editingSaved ? 'Changes update this saved plan when you save.' : 'No media expertise needed.'}</div>
 
           {demoMode && !editingSaved && <>
-          <button type="button" className="demofill" onClick={() => fillDemo()}>
+          <button type="button" className="demofill icon-right" onClick={() => fillDemo()}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M15 4l1.2 3.2L19.5 8.5l-3.3 1.3L15 13l-1.2-3.2L10.5 8.5l3.3-1.3L15 4z" />
               <path d="M6 11l.9 2.4 2.4.9-2.4.9L6 17.6l-.9-2.4-2.4-.9 2.4-.9L6 11z" />
@@ -2265,7 +2269,7 @@ export default function App() {
               building the first plan. */}
           {stage !== 'plan' && (
           <button ref={genRef} className={`gen${cueGen ? ' cue' : ''}`} type="button" aria-describedby={missingForRegeneration.length ? 'regenerate-required' : undefined} disabled={count < 6 || nameTooLong || stage === 'generating'} onClick={generate}>
-            {hasGenerated ? 'Regenerate my plan' : 'Generate my plan'} <span className="gen-arrow" aria-hidden="true">&rarr;</span>
+            {hasGenerated ? 'Regenerate my plan' : 'Generate my plan'} <IconArrow />
           </button>
           )}
           {missingForRegeneration.length > 0 && stage !== 'generating' && (
@@ -2378,11 +2382,11 @@ export default function App() {
               <div className="secondary" ref={saveRowRef}>
                 {editingSaved ? (
                   <>
-                    <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
+                    <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
                       <IconSave />
                       Save changes
                     </button>
-                    <button type="button" className="ghost" onClick={cancelEditSaved}>
+                    <button type="button" className="ghost icon-right" onClick={cancelEditSaved}>
                       <IconCancel />
                       Cancel
                     </button>
@@ -2390,18 +2394,18 @@ export default function App() {
                 ) : (!viewingSaved || justSavedId === savedEntry?.id) && (
                   <>
                     {viewingSaved ? (
-                      <button type="button" className="ghost saved" disabled>
+                      <button type="button" className="ghost saved icon-right" disabled>
                         <IconCheck />
                         Saved
                       </button>
                     ) : (
-                      <button type="button" className="ghost lead" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
+                      <button type="button" className="ghost lead icon-right" onClick={savePlan} disabled={editsNotGenerated || nameTooLong}>
                         <IconSave />
                         Save plan
                       </button>
                     )}
                     <DownloadReportButton brief={submittedBrief} picks={optionPicks} labelled />
-                    <button type="button" className="ghost" onClick={reset}>
+                    <button type="button" className="ghost icon-right" onClick={reset}>
                       <IconPlus />
                       Create another
                     </button>
@@ -2519,7 +2523,7 @@ export default function App() {
                       </div>
                     </div>
                     <div className="pc-actions">
-                      {!campaignEnded(sp.brief.end) && <button type="button" className="btn pc-edit" onClick={() => navigation.navigate({ page: 'planner', planId: sp.id, reload: true, edit: true })}><IconEdit />Edit</button>}
+                      {!campaignEnded(sp.brief.end) && <button type="button" className="btn pc-edit icon-right" onClick={() => navigation.navigate({ page: 'planner', planId: sp.id, reload: true, edit: true })}><IconEdit />Edit</button>}
                       <button type="button" className="ghost pc-open" onClick={() => openPlan(sp)}>
                         Open plan
                         <IconOpen />

@@ -163,7 +163,7 @@ export default function EmailAuth({ idPrefix, recovery, onAuthenticated, beforeE
       </div>}
       {error && <p className="fieldnote" role="alert">{error}</p>}
       {notice && <p className="email-notice" role="status">{notice}</p>}
-      <button type="submit" className="gen" disabled={busy || (needsConfirmation && !passwordsMatch)}>{busy ? 'Please wait...' : activeMode === 'signup' ? 'Create account' : activeMode === 'reset' ? 'Send reset link' : activeMode === 'update' ? 'Save new password' : 'Log in with email'} <span className="gen-arrow" aria-hidden="true">&rarr;</span></button>
+      <button type="submit" className="gen" disabled={busy || (needsConfirmation && !passwordsMatch)}>{busy ? 'Please wait...' : activeMode === 'signup' ? 'Create account' : activeMode === 'reset' ? 'Send reset link' : activeMode === 'update' ? 'Save new password' : 'Log in with email'} <svg className="gen-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15" /><path d="m13 6 6 6-6 6" /></svg></button>
       {activeMode === 'signin' && <button type="button" className="email-forgot" disabled={busy} onClick={() => changeMode('reset')}>Forgot password?</button>}
     </form>
     {recovery && <button type="button" className="ghost cancel-recovery" disabled={busy} onClick={onCancelRecovery}>Cancel password reset</button>}
