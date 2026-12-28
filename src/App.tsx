@@ -191,7 +191,7 @@ function DownloadReportButton({ brief, picks, labelled = false }: { brief: Brief
     return () => { window.clearTimeout(timer); document.removeEventListener('keydown', keydown); document.removeEventListener('pointerdown', outside); document.removeEventListener('focusin', outside); };
   }, [status]);
   const message = status === 'loading' ? 'Preparing PDF...' : status === 'ready' ? 'PDF ready' : status === 'error' ? 'Could not create PDF. Try again.' : '';
-  const icon = status === 'loading' ? <span className="pdf-spinner" aria-hidden="true" /> : status === 'ready' ? <span className="pdf-tick cta-icon cta-icon-check" aria-hidden="true" /> : <CtaIcon kind="download" />;
+  const icon = status === 'loading' ? <span className="pdf-spinner-slot" aria-hidden="true"><span className="pdf-spinner" /></span> : status === 'ready' ? <span className="pdf-tick cta-icon cta-icon-check" aria-hidden="true" /> : <CtaIcon kind="download" />;
   async function download() {
     if (status === 'loading') return;
     setStatus('loading');

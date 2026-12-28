@@ -23,29 +23,51 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       const p = await (await browser.createBrowserContext()).newPage();
       await seedPlannerFixture(p);
       await p.setViewport({ width, height: 900 });
+      await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: width === 1440 ? 'reduce' : 'no-preference' }]);
       const cdp = await p.createCDPSession();
       await cdp.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
       await p.goto(url + '?demo=1');
       await p.waitForSelector('.demofill', { timeout: 60000 });
       await p.locator('.demofill').click();
       await p.waitForSelector('.sp-results', { timeout: 60000 });
+      await p.waitForFunction(() => [...document.querySelector('.planin').getAnimations()].every(a => a.playState !== 'running'), { timeout: 5000 });
+      await p.evaluate(() => document.fonts.ready);
       const before = await p.evaluate(() => ({ saved: localStorage.getItem('compass-saved-plans'), href: location.href }));
       const btn = await p.$('.secondary .pdf-report button');
       assert.ok(btn, `${width}: the footer has the real Download PDF button`);
       assert.equal(await btn.evaluate(e => e.textContent.trim()), 'Download PDF', `${width}: labelled`);
-      await btn.evaluate(e => e.scrollIntoView({ block: 'center' }));
+      await btn.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const geometry = e => {
+        const rect = node => { const r = node.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+        return { button: rect(e), label: rect(e.querySelector('.cta-label')) };
+      };
+      const beforeGeometry = await btn.evaluate(geometry);
       await btn.click();
       await p.waitForSelector('.secondary .pdf-report .pdf-spinner', { timeout: 5000 });
+      const loadingGeometry = await btn.evaluate(geometry);
+      for (const target of ['button', 'label']) {
+        for (const key of ['x', 'y', 'width', 'height']) {
+          assert.ok(Math.abs(loadingGeometry[target][key] - beforeGeometry[target][key]) <= 0.5,
+            `${width}: ${target} ${key} remains stable while the spinner is visible (${beforeGeometry[target][key]} → ${loadingGeometry[target][key]})`);
+        }
+      }
       const spinner = await p.$eval('.secondary .pdf-report .pdf-spinner', e => {
         const style = getComputedStyle(e);
-        const rect = e.getBoundingClientRect();
-        return { display: style.display, width: rect.width, height: rect.height, animation: style.animationName, border: style.borderColor, top: style.borderTopColor };
+        return { position: style.position, width: parseFloat(style.width), height: parseFloat(style.height), animation: style.animationName, visibility: style.visibility, opacity: style.opacity, border: style.borderColor, top: style.borderTopColor };
       });
-      assert.equal(spinner.display, 'inline-block', `${width}: the loading spinner is a visible box`);
-      assert.ok(spinner.width >= 14 && spinner.height >= 14, `${width}: spinner renders at its intended size (${spinner.width}x${spinner.height})`);
-      assert.equal(spinner.animation, 'spin', `${width}: spinner animates while the PDF is prepared`);
-      assert.notEqual(spinner.top, spinner.border, `${width}: spinner has a contrasting leading edge`);
-      assert.equal(await p.$eval('.secondary .pdf-report button', e => e.getAttribute('aria-busy')), 'true', `${width}: spinner shows while preparing`);
+      assert.equal(spinner.position, 'absolute', `${width}: spinner does not change the button layout`);
+      assert.ok(spinner.width >= 12 && spinner.height >= 12, `${width}: spinner has visible dimensions (${spinner.width}x${spinner.height})`);
+      assert.equal(spinner.visibility, 'visible', `${width}: spinner is not hidden`);
+      assert.notEqual(Number(spinner.opacity), 0, `${width}: spinner is not transparent`);
+      const reducedMotion = await p.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+      if (reducedMotion) {
+        assert.equal(spinner.animation, 'none', `${width}: reduced motion stops spinner animation`);
+        assert.equal(spinner.top, spinner.border, `${width}: reduced motion removes the spinner's rotating edge`);
+      } else {
+        assert.equal(spinner.animation, 'spin', `${width}: spinner animates while the PDF is prepared`);
+        assert.notEqual(spinner.top, spinner.border, `${width}: spinner has a contrasting leading edge`);
+      }
+      assert.equal(await btn.evaluate(e => e.getAttribute('aria-busy')), 'true', `${width}: spinner shows while preparing`);
       await p.waitForFunction(() => document.querySelector('.secondary .pdf-report [role=status]').textContent === 'PDF ready', { timeout: 20000 });
       await p.waitForSelector('.secondary .pdf-report .pdf-tick', { timeout: 5000 });
       assert.equal(await p.$('.secondary .pdf-report .pdf-icon-notice'), null, `${width}: no toast when the PDF is ready, the tick is enough`);

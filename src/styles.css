@@ -780,7 +780,9 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 /* Icons sit on the right of a button label on every page (Nick, 27 Dec 2026),
    immediately after the words, with the label and icon centred as one group. */
 .icon-right{display:block;text-align:center}
-.icon-right .pdf-spinner{display:inline-block;vertical-align:-.15em;margin-left:.4em}
+.icon-right .pdf-spinner{display:inline-block;width:1em;height:1em;vertical-align:-.1em;margin-left:.35em}
+.icon-right .pdf-spinner-slot{position:relative;display:inline-block;width:1.35em;height:.8em;vertical-align:baseline}
+.icon-right .pdf-spinner-slot>.pdf-spinner{position:absolute;left:calc(50% - .85em);top:calc(50% - .5em)}
 .icon-right>svg{width:1em;height:1em}
 
 /* Button icons are empty inline boxes painted with a mask, not replaced elements:
