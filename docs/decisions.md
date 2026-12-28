@@ -1,5 +1,24 @@
 # Decisions
 
+## 2026-12-27 - Trailing CTA arrows sit at the right edge, the label centres beside them
+
+Nick, 27 December 2026, on the planner's primary button: "Generate my plan ->"
+centred the label and the arrow as one group, so the label sat 48px right of
+the space between the button's left edge and the arrow at 390px (93px each side
+of the pair, nothing between the label and the arrow).
+
+A CTA with a trailing arrow now pins the arrow to the button's right edge with
+its own edge spacing, and centres the label in the space left of it. The
+primary button keeps 18px of edge spacing; card actions such as "Open plan"
+keep their own padding and stay equal in width to their sibling button. Leading
+icons (Save, Download, Edit, Create another) are unchanged. The arrow is
+absolutely positioned, so it can never wrap onto its own line, and it is hidden
+from screen readers because it only repeats what the button says.
+
+`tests/cta-icon-position.test.mjs` measures the label centre against the space
+between the button's left edge and the arrow, the arrow's edge spacing, and
+equal sibling widths at 320, 390 and 1440 in both themes and at enlarged text.
+
 ## 2026-11-28 - US dollars only, no conversion
 
 Ben's 27 November amends say every price is USD and must show as dollars, never
