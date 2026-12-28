@@ -36,6 +36,15 @@ test('the results footer Download PDF downloads a real PDF', { timeout: 180000 }
       await btn.evaluate(e => e.scrollIntoView({ block: 'center' }));
       await btn.click();
       await p.waitForSelector('.secondary .pdf-report .pdf-spinner', { timeout: 5000 });
+      const spinner = await p.$eval('.secondary .pdf-report .pdf-spinner', e => {
+        const style = getComputedStyle(e);
+        const rect = e.getBoundingClientRect();
+        return { display: style.display, width: rect.width, height: rect.height, animation: style.animationName, border: style.borderColor, top: style.borderTopColor };
+      });
+      assert.equal(spinner.display, 'inline-block', `${width}: the loading spinner is a visible box`);
+      assert.ok(spinner.width >= 14 && spinner.height >= 14, `${width}: spinner renders at its intended size (${spinner.width}x${spinner.height})`);
+      assert.equal(spinner.animation, 'spin', `${width}: spinner animates while the PDF is prepared`);
+      assert.notEqual(spinner.top, spinner.border, `${width}: spinner has a contrasting leading edge`);
       assert.equal(await p.$eval('.secondary .pdf-report button', e => e.getAttribute('aria-busy')), 'true', `${width}: spinner shows while preparing`);
       await p.waitForFunction(() => document.querySelector('.secondary .pdf-report [role=status]').textContent === 'PDF ready', { timeout: 20000 });
       await p.waitForSelector('.secondary .pdf-report .pdf-tick', { timeout: 5000 });
