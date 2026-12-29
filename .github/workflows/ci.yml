@@ -23,3 +23,12 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      # The design rules register (qa/design-rules.md) on the built app. The
+      # runner uses the image's own Chrome, so nothing downloads a browser.
+      - name: Design rules
+        env:
+          SCREEN_RULES_BROWSER_PATH: /usr/bin/google-chrome
+        run: |
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --no-save --no-audit --no-fund playwright@1.63.0
+          node --test qa/screen-rules.test.mjs
+          node qa/screen-rules-site.mjs --same-site https://compass-demo.websitesbynick.co.uk --width 390 --width 1440 --fail-on error
