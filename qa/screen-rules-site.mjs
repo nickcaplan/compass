@@ -30,14 +30,38 @@ export function serveDist(root, port = 0, { basePath = '' } = {}) {
     '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain',
     '.xml': 'application/xml', '.ics': 'text/calendar',
   };
-  // Resolve a request path to a file inside root, or null. The boundary is
-  // compared after resolving, against root plus a separator, so a sibling
-  // directory whose name starts with the same characters cannot be reached.
+  // Resolve a request path to a regular file inside root, or null. realpath
+  // resolves symlinks as well as "..", so a link under the build that points
+  // outside it is refused; the boundary is compared against root plus a
+  // separator, so a sibling whose name starts the same way cannot be reached.
+  let rootReal;
+  try {
+    rootReal = fs.realpathSync(path.resolve(root));
+  } catch {
+    rootReal = path.resolve(root);
+  }
   const inside = (candidate) => {
-    const real = path.resolve(candidate);
-    const base = path.resolve(root);
-    if (real !== base && !real.startsWith(base + path.sep)) return null;
+    let real;
+    try {
+      real = fs.realpathSync(candidate);
+      if (!fs.statSync(real).isFile()) return null;
+    } catch {
+      return null;
+    }
+    if (real !== rootReal && !real.startsWith(rootReal + path.sep)) return null;
     return real;
+  };
+  const resolveFile = (candidate) => {
+    const direct = inside(candidate);
+    if (direct) return direct;
+    if (!path.extname(candidate)) {
+      const html = inside(`${candidate}.html`);
+      if (html) return html;
+    }
+    try {
+      if (fs.statSync(candidate).isDirectory()) return inside(path.join(candidate, 'index.html'));
+    } catch { /* not there */ }
+    return null;
   };
   const server = http.createServer((request, response) => {
     let pathname;
@@ -59,10 +83,8 @@ export function serveDist(root, port = 0, { basePath = '' } = {}) {
       pathname = pathname.slice(prefix.length) || '/';
     }
     if (pathname.endsWith('/')) pathname += 'index.html';
-    let file = inside(path.join(root, pathname));
-    if (file && !path.extname(pathname) && inside(`${file}.html`) && fs.existsSync(`${file}.html`)) file = `${file}.html`;
-    if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = inside(path.join(file, 'index.html'));
-    if (!file || !fs.existsSync(file)) {
+    const file = resolveFile(path.join(root, pathname));
+    if (!file) {
       const notFound = path.join(root, '404.html');
       if (fs.existsSync(notFound)) {
         response.writeHead(404, { 'content-type': 'text/html' });
