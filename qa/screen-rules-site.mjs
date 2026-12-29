@@ -30,18 +30,39 @@ export function serveDist(root, port = 0, { basePath = '' } = {}) {
     '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.txt': 'text/plain',
     '.xml': 'application/xml', '.ics': 'text/calendar',
   };
+  // Resolve a request path to a file inside root, or null. The boundary is
+  // compared after resolving, against root plus a separator, so a sibling
+  // directory whose name starts with the same characters cannot be reached.
+  const inside = (candidate) => {
+    const real = path.resolve(candidate);
+    const base = path.resolve(root);
+    if (real !== base && !real.startsWith(base + path.sep)) return null;
+    return real;
+  };
   const server = http.createServer((request, response) => {
-    let pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
+    } catch {
+      response.writeHead(400);
+      response.end('bad request');
+      return;
+    }
+    if (pathname.includes('\0')) {
+      response.writeHead(400);
+      response.end('bad request');
+      return;
+    }
     // A build made for a project path (GitHub Pages /site-name/) keeps that
     // prefix in every link, so strip it here rather than serving nothing.
     if (prefix && (pathname === prefix || pathname.startsWith(`${prefix}/`))) {
       pathname = pathname.slice(prefix.length) || '/';
     }
     if (pathname.endsWith('/')) pathname += 'index.html';
-    let file = path.join(root, pathname);
-    if (!path.extname(pathname) && fs.existsSync(`${file}.html`)) file = `${file}.html`;
-    if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
-    if (!file.startsWith(root) || !fs.existsSync(file)) {
+    let file = inside(path.join(root, pathname));
+    if (file && !path.extname(pathname) && inside(`${file}.html`) && fs.existsSync(`${file}.html`)) file = `${file}.html`;
+    if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = inside(path.join(file, 'index.html'));
+    if (!file || !fs.existsSync(file)) {
       const notFound = path.join(root, '404.html');
       if (fs.existsSync(notFound)) {
         response.writeHead(404, { 'content-type': 'text/html' });
