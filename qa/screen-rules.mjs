@@ -430,6 +430,14 @@ async function interactionFindings(page, name, browserPage) {
         await browserPage.keyboard.press('Escape').catch(() => {});
         continue;
       }
+      if (after === null || before === null) {
+        // The marked node went away (or was never marked): that is a failed
+        // measurement, never a clean result.
+        add(`the marked content could not be measured after opening "${trigger.label.slice(0, 40)}"`, { elements: [trigger.path] });
+        await browserPage.evaluate(() => document.querySelectorAll('[data-screen-rules-mark]').forEach((el) => el.removeAttribute('data-screen-rules-mark'))).catch(() => {});
+        await browserPage.keyboard.press('Escape').catch(() => {});
+        continue;
+      }
       if (before !== null && after !== null && Math.abs(after - before) > 1) {
         add(`opening "${trigger.label.slice(0, 40)}" moved the content ${after - before}px`, { elements: [trigger.path] });
       }
