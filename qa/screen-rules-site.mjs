@@ -85,8 +85,10 @@ export function serveDist(root, port = 0, { basePath = '' } = {}) {
     if (pathname.endsWith('/')) pathname += 'index.html';
     const file = resolveFile(path.join(root, pathname));
     if (!file) {
-      const notFound = path.join(root, '404.html');
-      if (fs.existsSync(notFound)) {
+      // The fallback page goes through the same resolver: a symlinked
+      // 404.html that points outside the root must not be streamed either.
+      const notFound = inside(path.join(root, '404.html'));
+      if (notFound) {
         response.writeHead(404, { 'content-type': 'text/html' });
         fs.createReadStream(notFound).pipe(response);
         return;
