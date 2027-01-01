@@ -87,7 +87,7 @@ nav{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;padding:22px 0}
 .brand{display:flex;align-items:center;gap:14px}
 .brand svg{height:30px;width:auto;display:block}
 .prod{font-family:Poppins,sans-serif;font-weight:800;font-size:17px;letter-spacing:.12em;line-height:1;color:var(--text)}
-.prodhome{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:8px}
+.prodhome{background:none;border:0;padding:0 6px;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px}
 .prodhome .mark{width:20px;height:20px;display:block}
 .prodhome .mark .mu{fill:var(--accent)}
 .prodhome .mark .md{fill:var(--text)}
@@ -132,7 +132,7 @@ input[type="date"].ctl::-webkit-calendar-picker-indicator{display:none}
 .dur.warn{color:var(--accent-ink)}
 .dur{font-family:Roboto,system-ui,sans-serif;font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:.06em}
 .pills{display:flex;gap:8px;flex-wrap:wrap}
-.pill{border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;background:none;font-family:Roboto,system-ui,sans-serif}
+.pill{border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer;background:none;font-family:Roboto,system-ui,sans-serif;min-height:44px;display:inline-flex;align-items:center}
 .pill.more{border-style:dashed}
 .gen{display:block;text-align:center;width:100%;margin-top:22px;border:0;border-radius:12px;padding:15px;font-family:Poppins,sans-serif;font-weight:700;font-size:15.5px;cursor:pointer}
 /* The arrow sits immediately after the words with a small gap, and the label and
@@ -675,6 +675,7 @@ input.ctl{color:var(--text)}
 /* Small field and preview labels stay below the bold card-title hierarchy. */
 .form label,.outline .ok{font-weight:600}
 /* Native date segments are not ::placeholder text. Keep the empty cue regular. */
+input[type="date"].ctl{min-height:44px}
 input[type="date"].date-empty{font-weight:400;color:var(--faint)}
 input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(--faint)}
 
