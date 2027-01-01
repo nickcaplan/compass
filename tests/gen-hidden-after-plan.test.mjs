@@ -29,7 +29,7 @@ test('the Generate button hides once a plan exists and edits still update live',
       for (const t of ['Consideration', 'Laboratory Manager']) await click(t);
       await p.evaluate(() => { const c = [...document.querySelectorAll('.objkpi-row .kpipill:not(:disabled)')].find(b => b.textContent.trim() === 'Registrations'); c?.click(); });
       await p.locator('#f-budget').fill('60000');
-      await p.evaluate(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; for (const [el, val] of [...document.querySelectorAll('input[type=date]')].map((e, i) => [e, i ? '2027-03-31' : '2027-01-01'])) { set.call(el, val); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } });
+      await p.evaluate(() => { const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; for (const [el, val] of [...document.querySelectorAll('input[type=date]')].map((e, i) => [e, i ? ((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(119) : ((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(30)])) { set.call(el, val); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); } });
 
       const gen = () => p.$('button.gen');
       assert.ok(await gen(), `${width}: the Generate button shows while the brief is being filled`);
