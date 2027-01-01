@@ -6,7 +6,7 @@ import { preview } from 'vite';
 // Every control a visitor can tap on the review page is at least 44px, and
 // choosing an objective does not move the page under the pointer: the slice
 // dropdowns keep one height whatever they are showing.
-test('review page targets are 44px and selecting an objective holds the page still', { timeout: 90000 }, async () => {
+test('review page targets are 44px and choosing a slice value holds the page still', { timeout: 90000 }, async () => {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
   let browser;
   try {
@@ -34,23 +34,27 @@ test('review page targets are 44px and selecting an objective holds the page sti
               const r = el.getBoundingClientRect();
               return {
                 name: (el.getAttribute('aria-label') || el.textContent || el.id || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40),
-                width: Math.round(r.width),
-                height: Math.round(r.height),
+                width: r.width,
+                height: r.height,
+                shown: `${Math.round(r.width)}×${Math.round(r.height)}`,
               };
             });
         });
         assert.ok(targets.length >= 5, `${width}px: expected the page's controls, measured ${targets.length}`);
         for (const target of targets) {
-          assert.ok(target.width >= 44 && target.height >= 44, `${width}px: ${target.name} is ${target.width}×${target.height}`);
+          assert.ok(target.width >= 44 && target.height >= 44, `${width}px: ${target.name} is ${target.shown}`);
         }
 
-        // What sits below the two slice dropdowns must not move when a value is chosen.
-        const before = await page.evaluate(() => Math.round(document.querySelector('.ir-missing').getBoundingClientRect().top));
-        await page.click('#objective');
-        await page.waitForSelector('.ir-dd-list li');
-        await page.click('.ir-dd-list li:nth-child(3)');
-        const after = await page.evaluate(() => Math.round(document.querySelector('.ir-missing').getBoundingClientRect().top));
-        assert.equal(after, before, `${width}px: selecting an objective moved the content below it by ${after - before}px`);
+        // What sits below the two slice dropdowns must not move when a value is
+        // chosen in either of them.
+        for (const [slice, label] of [['#market', 'a market'], ['#objective', 'an objective']]) {
+          const before = await page.evaluate(() => document.querySelector('.ir-missing').getBoundingClientRect().top);
+          await page.click(slice);
+          await page.waitForSelector('.ir-dd-list li');
+          await page.click('.ir-dd-list li:nth-child(3)');
+          const after = await page.evaluate(() => document.querySelector('.ir-missing').getBoundingClientRect().top);
+          assert.equal(after, before, `${width}px: selecting ${label} moved the content below it by ${after - before}px`);
+        }
       } finally {
         await context.close();
       }
@@ -71,7 +75,7 @@ test('review page targets are 44px and selecting an objective holds the page sti
           await document.fonts.ready;
           const read = (el) => {
             const r = el.getBoundingClientRect();
-            return { name: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), width: Math.round(r.width), height: Math.round(r.height) };
+            return { name: (el.getAttribute('aria-label') || el.textContent || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40), width: r.width, height: r.height, shown: `${Math.round(r.width)}×${Math.round(r.height)}` };
           };
           const shown = (selector) => [...document.querySelectorAll(selector)].filter((el) => el.getBoundingClientRect().width > 0).map(read);
           return { brand: shown('.prodhome'), pills: shown('.pill'), calendar: shown('.calbtn') };
@@ -80,7 +84,7 @@ test('review page targets are 44px and selecting an objective holds the page sti
         assert.ok(measured.pills.length >= 5, `${width}px: expected the Planner pills, measured ${measured.pills.length}`);
         assert.equal(measured.calendar.length, 2, `${width}px: expected two calendar buttons, measured ${measured.calendar.length}`);
         for (const target of [...measured.brand, ...measured.pills, ...measured.calendar]) {
-          assert.ok(target.width >= 44 && target.height >= 44, `${width}px: Planner ${target.name} is ${target.width}×${target.height}`);
+          assert.ok(target.width >= 44 && target.height >= 44, `${width}px: Planner ${target.name} is ${target.shown}`);
         }
       } finally {
         await context.close();
