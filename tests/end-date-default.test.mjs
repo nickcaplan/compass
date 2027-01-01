@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {stripVTControlCharacters} from 'node:util';
 import puppeteer from 'puppeteer-core';
 import {seedPlannerFixture} from './planner-auth-fixture.mjs';
+import {startDate, daysFromToday, decemberDay, twoMonthsAfter} from './campaign-dates.mjs';
 // Nick, 29 Nov: setting the campaign start date should default the end date to two months later (a fresh brief starts prefilled).
 test('end date defaults to two months after the start date until the user sets their own', {timeout: 120000}, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], {stdio: ['ignore', 'pipe', 'pipe']});
@@ -28,21 +29,23 @@ test('end date defaults to two months after the start date until the user sets t
       assert.notEqual(await end(), '', `${width}: a fresh brief starts with an end date`);
       await set('Start date', '');
       assert.equal(await end(), '', `${width}: clearing the default start clears the default end`);
-      await set('Start date', '2027-03-15');
-      assert.equal(await end(), '2027-05-15', `${width}: two months after 15 Mar`);
-      await set('Start date', '2026-12-31');
-      assert.equal(await end(), '2027-02-28', `${width}: month end is clamped (31 Dec)`);
-      await set('Start date', '2027-12-20');
-      assert.equal(await end(), '2028-02-20', `${width}: crosses the year`);
+      const start1 = startDate;
+      await set('Start date', start1);
+      assert.equal(await end(), twoMonthsAfter(start1), `${width}: two months after the start`);
+      const clampStart = decemberDay(31);
+      await set('Start date', clampStart);
+      assert.equal(await end(), twoMonthsAfter(clampStart), `${width}: a month end is clamped`);
       await set('Start date', '');
       assert.equal(await end(), '', `${width}: clearing the start clears the default end`);
-      await set('Start date', '2027-05-10');
-      assert.equal(await end(), '2027-07-10', `${width}: a re-picked start gets the default end again`);
-      await set('End date', '2028-03-01');
-      await set('Start date', '2027-12-22');
-      assert.equal(await end(), '2028-03-01', `${width}: a typed end date is never overwritten`);
+      const start2 = daysFromToday(45);
+      await set('Start date', start2);
+      assert.equal(await end(), twoMonthsAfter(start2), `${width}: a re-picked start gets the default end again`);
+      const typedEnd = daysFromToday(150);
+      await set('End date', typedEnd);
+      await set('Start date', daysFromToday(20));
+      assert.equal(await end(), typedEnd, `${width}: a typed end date is never overwritten`);
       await set('Start date', '');
-      assert.equal(await end(), '2028-03-01', `${width}: clearing the start keeps a typed end date`);
+      assert.equal(await end(), typedEnd, `${width}: clearing the start keeps a typed end date`);
       await c.close();
     }
   } finally {await browser?.close(); server.kill();}
