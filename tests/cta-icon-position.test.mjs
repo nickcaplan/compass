@@ -85,7 +85,7 @@ test('button icons follow the words, grouped and centred with the label', { time
       await page.locator('#f-budget').fill('60000');
       await page.evaluate(() => {
         const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
-        for (const [el, value] of [...document.querySelectorAll('input[type=date]')].map((e, i) => [e, i ? '2027-03-31' : '2027-01-01'])) {
+        for (const [el, value] of [...document.querySelectorAll('input[type=date]')].map((e, i) => [e, i ? ((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(119) : ((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(30)])) {
           set.call(el, value);
           el.dispatchEvent(new Event('input', { bubbles: true }));
           el.dispatchEvent(new Event('change', { bubbles: true }));
