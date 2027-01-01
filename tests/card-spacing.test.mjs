@@ -18,7 +18,7 @@ test('each tactic keeps a clear gap above the recommended card and under it befo
   for(const text of ['UK','Consideration','Laboratory Manager'])await p.evaluate(t=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===t).click(),text);
   await p.locator('.objkpi-row .kpipill:not(:disabled)').click();
   await p.locator('#f-budget').fill('60000');
-  await p.evaluate(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [el,val] of [...document.querySelectorAll('input[type=date]')].map((e,i)=>[e,i?'2027-03-31':'2027-01-01'])){set.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
+  await p.evaluate(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [el,val] of [...document.querySelectorAll('input[type=date]')].map((e,i)=>[e,i?((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(119):((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(30)])){set.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
   await p.locator('button.gen').click();await p.waitForSelector('.sp-tactic .sp-option');
   if(zoom>1)await p.evaluate(z=>{document.documentElement.style.fontSize=`${16*z}px`},zoom);
   const gaps=await p.evaluate(()=>[...document.querySelectorAll('.sp-tactic')].map(t=>{
