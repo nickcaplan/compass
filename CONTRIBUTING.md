@@ -1,6 +1,6 @@
 # Contributing
 
-Use the [shared QA and release checklist](https://github.com/nickcaplan/site-qa/blob/main/qa/README.md) alongside this repository's own checks.
+If CodeRabbit is rate-limited or skipped, use the configured Robin fallback only when available and not paused. Respect shared quota limits and any active pause; do not retry across repositories or change keys/models to bypass a limit. A skipped or unavailable review is not a pass. Report the gap and wait for the owner's decision rather than bypassing a review gate.
 
 ## Independent PR review
 
@@ -16,11 +16,10 @@ Use this review prompt, applying the repository-specific focus below:
 - Check input handling, injection risks, secrets, access controls, personal data and dependency or workflow changes where affected. Never expose credentials in findings or test artifacts.
 - For UI changes, exercise keyboard access, focus order and restoration, semantics, contrast, reduced motion and enlarged text. Inspect actual rendered phone, tablet and desktop layouts in supported themes. Use Android/Pixel 8 as the phone reference where practical; distinguish emulation from a real device. Check the complete affected page and journey, not just isolated components or screenshots.
 - Check readability, wrapping, spacing, overflow, hierarchy and consistency across affected pages. Watch implemented animations and exercise controls, including repeated use, loading and failures.
-- Spacing: measure the vertical gap above and below every bordered, carded or boxed block (cards, callouts, option panels, tables) against its sibling blocks at 320, 390 and 1440 px and at 200% text. A gap of 0 or a gap that differs from sibling blocks is a finding. Do not judge spacing by eye from a single screenshot. `tests/card-spacing.test.mjs` is the regression pattern: it measures the gaps in the browser for every tactic card at several widths and themes.
 - Verify regression tests cover the actual behaviour and defect. Run the applicable checks using current repository commands; inspect CI for the exact head. State the commands, results and any blocked or omitted checks. A build or mocked test alone does not prove live behaviour.
 - For loading, assets, animation or runtime changes, compare like-for-like before/after performance on phone and desktop, including cold and warm loads where relevant. Report missing baselines as unmeasured, not zero impact.
 - Inspect related open PRs for overlapping code, conflicting copy or behaviour and required merge order. Flag unrelated changes rather than silently widening the scope.
-- For visible changes, check that the PR description contains current before-and-after phone and desktop screenshots of the actual revision, replacing stale evidence. Previews are opt in: do not add the `preview` label or start a hosted preview unless Nick asked for one; the label also needs Nick's quoted words and the time in the PR description, in the form in `scripts/preview-word.mjs`, or the preview workflow fails. PR line 1 is `Preview: not built (opt-in).` when there is no preview. If one was requested, verify the served revision and include its observed deep link in the PR description. Documentation-only changes should say why visual evidence is not applicable.
+- For visible changes, check that the PR description contains current before-and-after phone and desktop screenshots of the actual revision, replacing stale evidence. Previews are opt in: do not start a hosted preview without a request. If one was requested, verify the served revision and include its observed deep link in the PR description. Documentation-only changes should say why visual evidence is not applicable.
 
 ### Additional review checks
 
@@ -31,18 +30,27 @@ Use this review prompt, applying the repository-specific focus below:
 5. Script and workflow hygiene: check injected-clock consistency (no direct now() where a time parameter exists), resource bounds checked before consumption, logging with timestamp/context, and hardcoded URLs/paths vs configurability; advisory severity.
 6. Comment accuracy: verify comments that reference tests, files or behavior against what actually exists.
 7. Calibration: before raising any of the above, check design intent - fail-closed strictness, provider-owned identifiers, deliberate single-purpose scope. A deliberate, verified trade-off is a note, not a finding.
-8. Evidence bar: every finding carries the file, the line and a concrete failure scenario - who or what reaches it, what input or state triggers it, and what visibly goes wrong. A candidate finding without a reachable failure scenario is dropped or downgraded to a note.
-9. Clean results: "no changes needed" is a valid outcome. When the change is fully correct, say so plainly and stop; never invent findings or pad advisories to justify the review.
-10. Severity rubric: assign severity from demonstrated impact - reachability, preconditions and blast radius - separately from confidence in the evidence. State both when they diverge (for example "low severity, high confidence" or "high severity, low confidence - verify before acting").
+8. Bot cross-check: every review comment names what Robin and CodeRabbit flagged on the PR (or that no bot review exists), which of their findings this review did not raise, and why each is or is not valid.
+9. Evidence bar: every finding carries the file, the line and a concrete failure scenario - who or what reaches it, what input or state triggers it, and what visibly goes wrong. A candidate finding without a reachable failure scenario is dropped or downgraded to a note.
+10. Clean results: "no changes needed" is a valid outcome. When the change is fully correct, say so plainly and stop; never invent findings or pad advisories to justify the review.
+11. Severity rubric: assign severity from demonstrated impact - reachability, preconditions and blast radius - separately from confidence in the evidence. State both when they diverge (for example "low severity, high confidence" or "high severity, low confidence - verify before acting").
 
 ### Review report
 
 Post the review as a comment on the PR itself, not in a separate document:
 
-1. Start with **Safe to merge**, **Fix first** or **Not checked**. Use Safe to merge only for a completed review with no blocking findings; it does not authorise merging.
-2. Identify the reviewed head SHA. Number each finding with severity (critical, high, medium or low), file and line, impact and a suggested fix. Separate blocking findings from optional improvements. If none were found, say so without promising the absence of bugs.
-3. List what was checked and how, with command results, CI evidence and relevant screenshots or links. List what was not checked, why and the remaining risk. A blocked required check is not a pass.
-4. Assess third-party findings against the current source, resolve real problems and re-review fixes. A rate limit, skipped review or green status alone is not a completed independent review.
+1. Begin the comment with the verdict block the merge gate reads. Its first two lines must be exactly these, with nothing before them:
+
+   ```
+   Verdict: QA PASS
+   Head: <the SHA you reviewed>
+   ```
+
+   Use `Verdict: CODE REVIEW PASS` for the review and write `HOLD` in place of `PASS` to block. The SHA must be the current head, so any new commit needs both verdicts again. Only the newest verdict for each role counts, so post a fresh comment rather than editing an old one. Post each verdict as its own comment.
+2. After the verdict block, open the prose with **Safe to merge**, **Fix first** or **Not checked** for the reader. Use Safe to merge only for a completed review with no blocking findings; it does not authorise merging.
+3. Identify the reviewed head SHA. Number each finding with severity (critical, high, medium or low), file and line, impact and a suggested fix. Separate blocking findings from optional improvements. If none were found, say so without promising the absence of bugs.
+4. List what was checked and how, with command results, CI evidence and relevant screenshots or links. List what was not checked, why and the remaining risk. A blocked required check is not a pass.
+5. Assess third-party findings against the current source, resolve real problems and re-review fixes. A rate limit, skipped review or green status alone is not a completed independent review.
 
 ### Keep the rules current
 
@@ -50,10 +58,10 @@ Review this checklist weekly and after a missed regression, a significant archit
 
 ### Compass focus
 
-- Read `docs/project-brief.md` and `docs/decisions.md`. Preserve Nick's approved wording and terminology; reconcile overlapping copy changes in open PRs rather than treating an unmerged proposal as a settled decision.
+- Read \`docs/project-brief.md\` and \`docs/decisions.md\`. Preserve Nick's approved wording and terminology; reconcile overlapping copy changes in open PRs rather than treating an unmerged proposal as a settled decision.
 - Verify data claims against the actual source or generated dataset: counts, missing-value combinations, filters, pagination, taxonomy mappings and summaries. Check all relevant rows, not a small sample, when making an aggregate claim. State data provenance and any limits; generated files still need validation even when line-by-line review is not useful.
 - Check planner state, saved plans and authentication boundaries when affected. Do not infer server-side storage or access protection from a UI sign-in gate.
-- Current checks: `npm run lint`, `npm run build` and `npm test` (which builds before running the browser regression tests). Read `package.json` and the CI workflow for current commands rather than assuming these never change.
+- Current checks: \`npm run lint\`, \`npm run build\` and \`npm test\` (which builds before running the browser regression tests). Read \`package.json\` and the CI workflow for current commands rather than assuming these never change.
 
 ## Production QA agents
 
@@ -73,7 +81,7 @@ Open a GitHub issue for each reproducible defect and link it from the comment. D
 
 ### General production QA prompt (runs twice a day)
 
-> Explore the live production site as an adversarial visitor and try to break it. Do not follow a fixed script: probe forms, navigation, state and media with sequences a real user could produce. Try rapid repeated clicks, double submission, back and forward navigation mid-flow, deep links, stale or hand-edited local state, malformed and over-long input, special characters, boundary viewport sizes, slow or interrupted network and theme or text-size changes mid-task. Cross the boundaries the site relies on: signed-in versus signed-out state, filters and pagination at their edges, players and modals opened in unusual orders, empty and over-full content. Check complete journeys, not isolated components. Never enter real personal data, never trigger real purchases, bookings, emails or external form submissions and never attempt to access or modify another user's data. Report only verified, reproduced results; mark suspected but unreproduced issues as unconfirmed. Measure vertical spacing around bordered blocks with DOM measurements, not only screenshots.
+> Explore the live production site as an adversarial visitor and try to break it. Do not follow a fixed script: probe forms, navigation, state and media with sequences a real user could produce. Try rapid repeated clicks, double submission, back and forward navigation mid-flow, deep links, stale or hand-edited local state, malformed and over-long input, special characters, boundary viewport sizes, slow or interrupted network and theme or text-size changes mid-task. Cross the boundaries the site relies on: signed-in versus signed-out state, filters and pagination at their edges, players and modals opened in unusual orders, empty and over-full content. Check complete journeys, not isolated components. Never enter real personal data, never trigger real purchases, bookings, emails or external form submissions and never attempt to access or modify another user's data. Report only verified, reproduced results; mark suspected but unreproduced issues as unconfirmed.
 
 Report the result through the agent's normal channel:
 
@@ -83,7 +91,7 @@ Report the result through the agent's normal channel:
 
 ### Compass QA focus
 
-- The production demo is `https://compass-demo.websitesbynick.co.uk/`, serving the main branch as a Render static site.
+- The production demo is \`https://compass-demo.websitesbynick.co.uk/\`, serving the main branch as a Render static site.
 - Sign-in is a critical path: sign in and out repeatedly, clear or expire the session mid-journey and try gated routes while signed out. Use a dedicated test account for sign-in checks; never sign up or trigger email recovery with real addresses, because the authentication provider sends real emails. Do not infer server-side protection from the UI sign-in gate; report any data reachable without authentication.
 - Exercise planner state: save, edit and delete plans, reload with saved plans present, corrupt or hand-edit the stored plan data and check the recovery path. Watch for layout jumps when saved state changes.
 - On the data review page, filter by market and objective, open source details, include rows that require review and verify the shown counts against the underlying dataset.
@@ -95,7 +103,7 @@ Four further standing prompts keep the site healthy between merges. Suggested ca
 
 ### Enlarged text and phone checker (suggested: after every UI merge)
 
-> Check the live site at phone widths and at enlarged text sizes, up to 200% where the site supports it, in every supported theme. Look for the defects this kind of site keeps having: text overflowing its container, buttons or pills that clip, wrap mid-word or lose equal widths, icons drifting out of alignment, columns becoming unreadably narrow and controls overlapping or becoming unreachable. Exercise interactive controls at these settings: menus, dropdowns, forms, modals and media players. Judge actual rendered layouts from DOM measurements and screenshots, not source or test output alone. Use Android/Pixel 8 as the phone reference where practical and distinguish emulation from a real device. Report viewport, theme and text size for every finding. Measure vertical spacing around bordered blocks with DOM measurements, not only screenshots.
+> Check the live site at phone widths and at enlarged text sizes, up to 200% where the site supports it, in every supported theme. Look for the defects this kind of site keeps having: text overflowing its container, buttons or pills that clip, wrap mid-word or lose equal widths, icons drifting out of alignment, columns becoming unreadably narrow and controls overlapping or becoming unreachable. Exercise interactive controls at these settings: menus, dropdowns, forms, modals and media players. Judge actual rendered layouts from DOM measurements and screenshots, not source or test output alone. Use Android/Pixel 8 as the phone reference where practical and distinguish emulation from a real device. Report viewport, theme and text size for every finding.
 
 ### Link and content checker (suggested: weekly)
 
@@ -103,7 +111,7 @@ Four further standing prompts keep the site healthy between merges. Suggested ca
 
 ### Dependency and security watcher (suggested: weekly)
 
-> Review the repository's dependencies and automation for risk: known vulnerabilities (run the repository's audit tooling, such as `npm audit`, and read the dependency-scan results in CI), outdated packages with security fixes, new or unexpected dependencies in recent PRs, secrets or tokens in any committed file, workflow permissions broader than needed and unpinned or unsafe third-party actions. On the live site, check security headers and any exposed endpoints where applicable. Never expose a credential in a finding: describe its location and type only. Rank findings by severity with a suggested fix and open an issue for anything actionable.
+> Review the repository's dependencies and automation for risk: known vulnerabilities (run the repository's audit tooling, such as \`npm audit\`, and read the dependency-scan results in CI), outdated packages with security fixes, new or unexpected dependencies in recent PRs, secrets or tokens in any committed file, workflow permissions broader than needed and unpinned or unsafe third-party actions. On the live site, check security headers and any exposed endpoints where applicable. Never expose a credential in a finding: describe its location and type only. Rank findings by severity with a suggested fix and open an issue for anything actionable.
 
 ### Page speed check (suggested: weekly, and after merges that touch loading, media or scripts)
 
@@ -115,23 +123,3 @@ Four further standing prompts keep the site healthy between merges. Suggested ca
 - Link and content: verify data-review counts, tactic categories and currency labels against the underlying dataset, and check mailto and external links; flagged rows must not read as live quotes.
 - Dependency and security: check the authentication configuration for each deployed origin, gated-route protection beyond the UI and that no dataset or internal note is exposed without sign-in.
 - Page speed: the dataset drives the data review page; measure its load and filter responsiveness, and compare Compass load times against the recorded baseline.
-
-## Sign-ins (every agent, every site)
-
-No sign-in to Nick's accounts, no app or extension authorisation, and no access change without his own yes, in a message from him, for that account and occasion. Cite it before signing in: channel, date and time, and his words. No citation, no sign-in: stop at the login screen, leave the session alone, and ask through the main agent with the site, the account, what it would do there and why. A yes for a task never covers the login it triggers; each Authorise / Allow / Continue with screen and each app permission is its own ask. Standing sign-in exceptions, with sources, are only these: read-only GitHub and Cloudflare sign-ins (31 Dec 2026), read-only Colourstrings admin sign-ins (18 Dec 2026) and Formspree (7 Nov 2026). Anything that changes something still needs his own yes, and so does any Google sign-in screen or phone prompt. Two location exceptions are recorded: GitHub and Cloudflare sign-ins may come from a non-UK connection, only if it causes no problems, and the Colourstrings admin site may be signed in to from the US (8 Nov 2026). A location exception is about where the connection comes from, never permission to sign in for anything that changes something. Report every sign-in with the cited yes; a sign-in with no citation is a miss and is said at the time.
-
-## Merging: QA and code review verdicts
-
-A pull request merges only when the current commit carries a QA pass and an independent code review pass. Each is a pull request comment whose first two lines are exactly (no quoting, list marker or indentation):
-
-    Verdict: QA PASS
-    Head: <the full 40-character commit SHA>
-
-Use a verdict line of CODE REVIEW PASS for the review. Write HOLD instead of PASS to block. The SHA must be the current head of the pull request, so any new commit needs both verdicts again. Only the newest verdict for each role counts, so post a fresh comment rather than editing an old one, and a later HOLD blocks again. Verdicts from any account other than the repository owner are ignored. Post each verdict as its own comment. A comment carrying both a QA line and a CODE REVIEW line registers only the QA one.
-
-
-The gate catches a skipped, stale or missing verdict. It cannot prove who wrote one: verdicts post through the repository owner's account, and a commit date can be backdated.
-
-Whoever wrote the change never posts its verdicts. The person or agent that made any commit on a pull request does not post its QA PASS or CODE REVIEW PASS; both come from reviewers that did not write the change. A verdict posts through the repository owner's account, so a PASS comment on its own does not show who wrote it: whoever merges confirms with the review and QA agents that they posted the verdicts for this exact head.
-
-The workflow .github/workflows/verdict-gate.yml reports this as the QA + code review status, which branch protection requires. Never merge past it, and never weaken it without Nick's explicit instruction.
