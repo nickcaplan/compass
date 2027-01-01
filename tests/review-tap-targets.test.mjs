@@ -10,7 +10,7 @@ test('review page targets are 44px and selecting an objective holds the page sti
   const server = await preview({ preview: { host: '127.0.0.1', port: 0 } });
   let browser;
   try {
-    const origin = server.resolvedUrls.local[0];
+    const origin = server.resolvedUrls.local[0].replace(/\/$/, '');
     browser = await puppeteer.launch({
       executablePath: process.env.CHROME_PATH ?? (process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : '/usr/bin/google-chrome'),
       args: ['--no-sandbox'],
@@ -27,7 +27,7 @@ test('review page targets are 44px and selecting an objective holds the page sti
 
         const targets = await page.evaluate(async () => {
           await document.fonts.ready;
-          const selector = '.ir-nav button, .ir-nav a, .prodhome, .ir-dd-btn, input[type="date"], .pill, .ir-checkbox input';
+          const selector = '.ir-nav button, .ir-nav a, .prodhome, .ir-prodhome, .ir-dd-btn, input[type="date"], .pill, .ir-checkbox';
           return [...document.querySelectorAll(selector)]
             .filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
             .map((el) => {
