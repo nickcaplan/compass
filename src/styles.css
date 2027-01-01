@@ -87,7 +87,7 @@ nav{display:flex;flex-wrap:wrap;row-gap:12px;align-items:center;padding:22px 0}
 .brand{display:flex;align-items:center;gap:14px}
 .brand svg{height:30px;width:auto;display:block}
 .prod{font-family:Poppins,sans-serif;font-weight:800;font-size:17px;letter-spacing:.12em;line-height:1;color:var(--text)}
-.prodhome{background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:8px}
+.prodhome{background:none;border:0;padding:0 6px;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left;display:inline-flex;align-items:center;gap:8px}
 .prodhome .mark{width:20px;height:20px;display:block}
 .prodhome .mark .mu{fill:var(--accent)}
 .prodhome .mark .md{fill:var(--text)}
@@ -127,7 +127,7 @@ input.ctl::placeholder{color:var(--faint);font-weight:400}
 .datewrap .ctl{min-width:0}
 .datewrap .ctl{padding-right:42px}
 input[type="date"].ctl::-webkit-calendar-picker-indicator{display:none}
-.calbtn{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:8px;color:var(--muted);cursor:pointer}
+.calbtn{position:absolute;right:0;top:50%;transform:translateY(-50%);min-width:44px;min-height:44px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:8px;color:var(--muted);cursor:pointer}
 .calbtn:hover{color:var(--accent-ink)}
 .dur.warn{color:var(--accent-ink)}
 .dur{font-family:Roboto,system-ui,sans-serif;font-size:11px;color:var(--muted);margin-top:6px;letter-spacing:.06em}
@@ -728,7 +728,7 @@ input[type="date"].date-empty::-webkit-datetime-edit{font-weight:400;color:var(-
 .opill:focus-visible{outline:2px solid var(--accent-ink);outline-offset:2px}
 .objkpi-hint{font-size:12px;color:var(--muted);margin:10px 0 0}
 .brief-goals .objkpi-hint{min-height:0;display:block}
-@media(max-width:700px){.objkpi-row{grid-template-columns:minmax(0,1fr)}.kpipill{min-height:44px}.objkpi-kpis{gap:8px}}
+@media(max-width:700px){.pill{min-height:44px;display:inline-flex;align-items:center}.prodhome{min-height:44px;min-width:44px;padding-inline:6px}}@media(max-width:700px){.objkpi-row{grid-template-columns:minmax(0,1fr)}.kpipill{min-height:44px}.objkpi-kpis{gap:8px}}
 @container brief-layout (max-width:45em){.objkpi-row{grid-template-columns:minmax(0,1fr)}}
 
 .pill.inactive{border-style:dashed;cursor:not-allowed;opacity:.6}

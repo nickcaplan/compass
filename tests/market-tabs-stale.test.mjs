@@ -8,7 +8,7 @@ async function open(browser,url,w,markets){
  await p.goto(url);await p.waitForSelector('#f-name');await p.locator('#f-name').fill('Laboratory manager campaign');
  for(const text of [...markets,'Consideration','Laboratory Manager']) await p.evaluate(text=>[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===text).click(),text);
  await p.locator('.objkpi-row .kpipill:not(:disabled)').click();await p.locator('#f-budget').fill('60000');
- await p.evaluate(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [el,val] of [...document.querySelectorAll('input[type=date]')].map((e,i)=>[e,i?'2027-03-31':'2027-01-01'])){set.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
+ await p.evaluate(()=>{const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;for(const [el,val] of [...document.querySelectorAll('input[type=date]')].map((e,i)=>[e,i?((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(119):((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(30)])){set.call(el,val);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
  await p.locator('button.gen').click();await p.waitForSelector('.sp-option');return p;
 }
 const visible=p=>p.$$eval('.sp-market',els=>els.filter(e=>!e.hidden&&e.offsetParent!==null).map(e=>e.querySelector('h3').textContent));
@@ -59,7 +59,7 @@ test('market tabs switch one market at a time, and results follow the brief live
   assert.ok(Number(await p.$eval('.sp-stale',e=>getComputedStyle(e).opacity))<0.6,'stale plan is faded');
   assert.equal(await p.$eval('.stale-plan-note',e=>getComputedStyle(e).opacity),'1','note stays at full strength');
   assert.equal(await p.$('.regen-top'),null);
-  await p.evaluate(()=>{const e=document.querySelectorAll('input[type=date]')[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'2027-03-31');e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>!document.querySelector('.sp-stale')&&!document.querySelector('.stale-plan-note'));
+  await p.evaluate(()=>{const e=document.querySelectorAll('input[type=date]')[1];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,((n)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`})(119));e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await p.waitForFunction(()=>!document.querySelector('.sp-stale')&&!document.querySelector('.stale-plan-note'));
   await p.close();
  }
  } finally { await browser?.close(); s.kill(); }
