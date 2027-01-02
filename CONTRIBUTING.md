@@ -39,10 +39,18 @@ Use this review prompt, applying the repository-specific focus below:
 
 Post the review as a comment on the PR itself, not in a separate document:
 
-1. Start with **Safe to merge**, **Fix first** or **Not checked**. Use Safe to merge only for a completed review with no blocking findings; it does not authorise merging.
-2. Identify the reviewed head SHA. Number each finding with severity (critical, high, medium or low), file and line, impact and a suggested fix. Separate blocking findings from optional improvements. If none were found, say so without promising the absence of bugs.
-3. List what was checked and how, with command results, CI evidence and relevant screenshots or links. List what was not checked, why and the remaining risk. A blocked required check is not a pass.
-4. Assess third-party findings against the current source, resolve real problems and re-review fixes. A rate limit, skipped review or green status alone is not a completed independent review.
+1. Begin the comment with the verdict block the merge gate reads. Its first two lines must be exactly these, with nothing before them:
+
+   ```
+   Verdict: QA PASS
+   Head: <the SHA you reviewed>
+   ```
+
+   Use `Verdict: CODE REVIEW PASS` for the review and write `HOLD` in place of `PASS` to block. The SHA must be the current head, so any new commit needs both verdicts again. Only the newest verdict for each role counts, so post a fresh comment rather than editing an old one. Post each verdict as its own comment.
+2. After the verdict block, open the prose with **Safe to merge**, **Fix first** or **Not checked** for the reader. Use Safe to merge only for a completed review with no blocking findings; it does not authorise merging.
+3. Identify the reviewed head SHA. Number each finding with severity (critical, high, medium or low), file and line, impact and a suggested fix. Separate blocking findings from optional improvements. If none were found, say so without promising the absence of bugs.
+4. List what was checked and how, with command results, CI evidence and relevant screenshots or links. List what was not checked, why and the remaining risk. A blocked required check is not a pass.
+5. Assess third-party findings against the current source, resolve real problems and re-review fixes. A rate limit, skipped review or green status alone is not a completed independent review.
 
 ### Keep the rules current
 
