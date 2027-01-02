@@ -4,6 +4,7 @@ import {spawn} from 'node:child_process';
 import {stripVTControlCharacters} from 'node:util';
 import puppeteer from 'puppeteer-core';
 import {seedPlannerFixture} from './planner-auth-fixture.mjs';
+import {startDate, daysFromToday, addDays, twoMonthsAfter, weeksAfter} from './campaign-dates.mjs';
 // Nick, 29 Nov 15:28: budget and duration sliders (design C) with gold readouts and a weekly cost.
 test('budget and duration sliders drive the typed budget and the end date, and keep the end-date rules', {timeout: 120000}, async () => {
   const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '0'], {stdio: ['ignore', 'pipe', 'pipe']});
@@ -57,11 +58,13 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       assert.equal(await budgetReadout(), '$100,000,000', `${width}: readout shows the typed value`);
       await setNative('#s-budget', 100000);
       // Dates: start default end (#150, #152) and the duration slider.
-      await setNative('[aria-label="Start date"]', '2027-03-15');
-      assert.equal(await val('[aria-label="End date"]'), '2027-05-15', `${width}: default end is two months after the start`);
-      await setNative('[aria-label="End date"]', '2027-04-15');
+      const start1 = startDate;
+      await setNative('[aria-label="Start date"]', start1);
+      assert.equal(await val('[aria-label="End date"]'), twoMonthsAfter(start1), `${width}: default end is two months after the start`);
+      const end1 = addDays(start1, 31);
+      await setNative('[aria-label="End date"]', end1);
       assert.equal(await p.$eval('#s-duration', e => e.disabled), false);
-      assert.equal(await durReadout(), '4 weeks', `${width}: 15 Mar to 15 Apr rounds to 4 weeks`);
+      assert.equal(await durReadout(), '4 weeks', `${width}: a 31-day campaign rounds to 4 weeks`);
       assert.equal(await p.$$eval('.means, .means-main', es => es.length), 0, `${width}: the "What this means" box is gone`);
       assert.deepEqual(await p.$$eval('.slider-ends', es => es.map(e => e.innerText.replace(/\s+/g, ' '))), ['$10k $3M', '1 week 52 weeks'], `${width}: end labels`);
       const geo = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const b = r('#s-budget'), d = r('#s-duration'), st = r('[aria-label="Start date"]'); return { bt: b.top, dt: d.top, gap: st.top - d.bottom, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
@@ -69,20 +72,22 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       assert.ok(geo.gap >= 24, `${width}: duration slider clears the date inputs (${geo.gap}px)`);
       assert.ok(geo.sw <= geo.iw, `${width}: no horizontal overflow`);
       await setNative('#s-duration', 8);
-      assert.equal(await val('[aria-label="End date"]'), '2027-05-10', `${width}: 8 weeks after 15 Mar`);
+      assert.equal(await val('[aria-label="End date"]'), weeksAfter(start1, 8), `${width}: 8 weeks after the start`);
       assert.equal(await durReadout(), '8 weeks');
       await setNative('#s-duration', 1);
       assert.equal(await durReadout(), '1 week');
       // Typed end date moves the slider; a typed end is never overwritten by the start rules.
-      await setNative('[aria-label="End date"]', '2027-06-14');
+      const typedEnd = addDays(start1, 91);
+      await setNative('[aria-label="End date"]', typedEnd);
       assert.equal(await val('#s-duration'), '13');
       await setNative('[aria-label="Start date"]', '');
-      assert.equal(await val('[aria-label="End date"]'), '2027-06-14', `${width}: clearing the start keeps a typed end`);
+      assert.equal(await val('[aria-label="End date"]'), typedEnd, `${width}: clearing the start keeps a typed end`);
       assert.equal(await p.$eval('#s-duration', e => e.disabled), true);
       // Clearing a default end still clears it.
       await setNative('[aria-label="End date"]', '');
-      await setNative('[aria-label="Start date"]', '2027-05-10');
-      assert.equal(await val('[aria-label="End date"]'), '2027-07-10');
+      const start2 = daysFromToday(45);
+      await setNative('[aria-label="Start date"]', start2);
+      assert.equal(await val('[aria-label="End date"]'), twoMonthsAfter(start2));
       await setNative('[aria-label="Start date"]', '');
       assert.equal(await val('[aria-label="End date"]'), '', `${width}: #152 still clears the default end`);
       // Nick, 29 Nov 15:59: opening an empty start picker fills tomorrow, and the end follows the two-month default.
@@ -95,9 +100,10 @@ test('budget and duration sliders drive the typed budget and the end date, and k
       assert.equal(await p.$eval('#s-duration', e => e.disabled), false, `${width}: duration slider enabled`);
       await p.keyboard.press('Escape');
       assert.equal(await val('[aria-label="Start date"]'), tom, `${width}: closing the picker keeps the default`);
-      await setNative('[aria-label="Start date"]', '2027-03-15');
+      const keepStart = daysFromToday(40);
+      await setNative('[aria-label="Start date"]', keepStart);
       await p.click('[aria-label="Start date"]');
-      assert.equal(await val('[aria-label="Start date"]'), '2027-03-15', `${width}: a set start is never replaced`);
+      assert.equal(await val('[aria-label="Start date"]'), keepStart, `${width}: a set start is never replaced`);
       // Keyboard: arrow keys change the budget slider by one step.
       await setNative('#s-budget', 100000);
       await p.focus('#s-budget');
